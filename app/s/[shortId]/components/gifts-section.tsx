@@ -18,9 +18,6 @@ import { burstConfetti } from './confetti'
 
 type View = 'cards' | 'list' | 'tiles'
 
-/** Сколько подарков видно до «Все подарки — ещё N». */
-const COLLAPSED: Record<View, number> = { cards: 8, list: 6, tiles: 9 }
-
 type Context = {
   wishlistId: string
   theme: SchemeTheme
@@ -44,7 +41,6 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
   const [filter, setFilter] = useState<GiftFilter>('all')
   const [detail, setDetail] = useState<Present | null>(null)
   const [thanks, setThanks] = useState<string | null>(null)
-  const [expanded, setExpanded] = useState(false)
   const theme = schemeTheme(wishlist.settings)
   const hidden = preview || (owner && !wishlist.settings.showGiftAvailability)
   const layout: View = view === 'list' || view === 'tiles' ? view
@@ -53,8 +49,6 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
     : wishlist.settings.presentsLayout === 'list' ? 'list' : 'cards'
   const sorted = sortGifts(hidden ? presents.map(p => ({ ...p, reserved: false, reservedByMe: false, gifted: false })) : presents)
   const visible = hidden ? sorted : filterGifts(sorted, filter)
-  const limit = COLLAPSED[layout]
-  const shown = expanded ? visible : visible.slice(0, limit)
   const counts = giftCounts(sorted)
   const mainLarge = Boolean(wishlist.settings.mainDreamLarge) && layout === 'cards'
 
@@ -83,7 +77,7 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
               key={id}
               type="button"
               aria-pressed={filter === id}
-              onClick={() => { setFilter(id); setExpanded(false) }}
+              onClick={() => setFilter(id)}
               className={cn(
                 'h-9 rounded-full border px-4 text-body-sm font-semibold transition-colors',
                 filter === id ? 'border-transparent bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:text-foreground',
@@ -105,21 +99,15 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
       </div>
     )}
 
-    {!shown.length
+    {!visible.length
       ? <p className="text-muted-foreground">{!presents.length ? 'Подарков пока нет' : 'В этой категории пока нет подарков'}</p>
       : layout === 'list'
-        ? <div className="divide-y rounded-block border bg-card">{shown.map(p => <GiftRow key={p.id} present={p} {...context} />)}</div>
+        ? <div className="divide-y rounded-block border bg-card">{visible.map(p => <GiftRow key={p.id} present={p} {...context} />)}</div>
         : layout === 'tiles'
-          ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{shown.map(p => <GiftTile key={p.id} present={p} {...context} />)}</div>
+          ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{visible.map(p => <GiftTile key={p.id} present={p} {...context} />)}</div>
           : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {shown.map(p => <GiftCard key={p.id} present={p} {...context} large={mainLarge && p.isMain === true} />)}
+            {visible.map(p => <GiftCard key={p.id} present={p} {...context} large={mainLarge && p.isMain === true} />)}
           </div>}
-
-    {!expanded && visible.length > limit && (
-      <button type="button" onClick={() => setExpanded(true)} className="flex items-center gap-1.5 font-semibold text-primary hover:underline">
-        Все подарки — ещё {visible.length - limit} в списке <ChevronRight size={16} aria-hidden />
-      </button>
-    )}
 
     <GiftDetail present={detail} context={context} onClose={() => setDetail(null)} />
   </section>
@@ -134,7 +122,7 @@ function GiftCard({ present, large, ...context }: Context & { present: Present; 
   const reservation = useReservation(present, context.wishlistId, context.isExample)
   const status = reservation.state
   const dim = !context.hidden && (status === 'taken' || status === 'gifted')
-  const long = (present.description?.length ?? 0) > 90 || giftLinks(present).length > 1
+  const long = (present.description?.length ?? 0) > 90
   const cover = present.images?.[0] || present.cover
   return (
     <article className={cn(
@@ -152,7 +140,8 @@ function GiftCard({ present, large, ...context }: Context & { present: Present; 
         {present.description && <p className="line-clamp-3 whitespace-pre-line text-body-sm text-muted-foreground [overflow-wrap:anywhere]">{present.description}</p>}
         {long && <button type="button" onClick={() => context.onDetails(present)} className="self-start text-body-sm font-semibold text-primary hover:underline">Подробнее</button>}
       </div>
-      <div className="p-4 pt-0">
+      <div className="space-y-3 p-4 pt-0">
+        <GiftLinks present={present} />
         <GiftAction present={present} reservation={reservation} context={context} />
       </div>
     </article>
@@ -166,13 +155,16 @@ function GiftRow({ present, ...context }: Context & { present: Present }) {
   return (
     <div className={cn('flex items-center gap-4 p-3 pr-4', dim && 'opacity-60')}>
       <CardCover cover={present.images?.[0] || present.cover} letter={present.title} className="h-14 w-14 shrink-0 rounded-block" />
-      <button type="button" onClick={() => context.onDetails(present)} className="min-w-0 flex-1 text-left">
-        <div className="flex items-center gap-2">
-          <span className="truncate font-semibold">{present.title}</span>
-          {present.isMain && <Star size={13} className="shrink-0 text-primary" fill="currentColor" aria-label="Главная мечта" />}
-        </div>
-        {present.description && <p className="truncate text-body-sm text-muted-foreground">{present.description}</p>}
-      </button>
+      <div className="min-w-0 flex-1 space-y-2">
+        <button type="button" onClick={() => context.onDetails(present)} className="block w-full text-left">
+          <div className="flex items-center gap-2">
+            <span className="truncate font-semibold">{present.title}</span>
+            {present.isMain && <Star size={13} className="shrink-0 text-primary" fill="currentColor" aria-label="Главная мечта" />}
+          </div>
+          {present.description && <p className="truncate text-body-sm text-muted-foreground">{present.description}</p>}
+        </button>
+        <GiftLinks present={present} />
+      </div>
       {present.price != null && <span className="shrink-0 font-bold text-primary">{formatPrice(present.price)}</span>}
       <div className="hidden shrink-0 sm:block"><GiftAction present={present} reservation={reservation} context={context} compact /></div>
       <button type="button" aria-label={`Открыть: ${present.title}`} onClick={() => context.onDetails(present)} className="shrink-0 text-muted-foreground"><ChevronRight size={18} aria-hidden /></button>
@@ -185,16 +177,19 @@ function GiftTile({ present, ...context }: Context & { present: Present }) {
   const status = useReservation(present, context.wishlistId, context.isExample).state
   const dim = !context.hidden && (status === 'taken' || status === 'gifted')
   return (
-    <button type="button" onClick={() => context.onDetails(present)} className="group relative block overflow-hidden rounded-block border text-left">
-      <CardCover cover={present.images?.[0] || present.cover} letter={present.title} className={cn('aspect-square h-auto rounded-none', dim && 'opacity-40')} />
-      {present.description && <StickyNote size={15} className="absolute right-2.5 top-2.5 text-white drop-shadow" aria-label="Есть описание" />}
-      {present.isMain && <span className="absolute left-2.5 top-2.5"><MainBadge /></span>}
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-10 text-white">
-        <span className="line-clamp-2 text-body-sm font-semibold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{present.title}</span>
-        <span className="text-body-sm font-bold">{formatPrice(present.price)}</span>
-        {!context.hidden && status !== 'free' && <span className="ml-2 text-caption opacity-80">· {status === 'gifted' ? 'подарено' : status === 'mine' ? 'вы дарите' : 'занято'}</span>}
-      </span>
-    </button>
+    <article className="min-w-0 overflow-hidden rounded-block border bg-card">
+      <button type="button" onClick={() => context.onDetails(present)} className="group relative block w-full text-left">
+        <CardCover cover={present.images?.[0] || present.cover} letter={present.title} className={cn('aspect-square h-auto rounded-none', dim && 'opacity-40')} />
+        {present.description && <StickyNote size={15} className="absolute right-2.5 top-2.5 text-white drop-shadow" aria-label="Есть описание" />}
+        {present.isMain && <span className="absolute left-2.5 top-2.5"><MainBadge /></span>}
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-10 text-white">
+          <span className="line-clamp-2 text-body-sm font-semibold opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{present.title}</span>
+          <span className="text-body-sm font-bold">{formatPrice(present.price)}</span>
+          {!context.hidden && status !== 'free' && <span className="ml-2 text-caption opacity-80">· {status === 'gifted' ? 'подарено' : status === 'mine' ? 'вы дарите' : 'занято'}</span>}
+        </span>
+      </button>
+      {giftLinks(present).length > 0 && <div className="p-3"><GiftLinks present={present} /></div>}
+    </article>
   )
 }
 
@@ -221,12 +216,9 @@ function GiftAction({ present, reservation, context, compact }: {
     }
   }, [])
   const group = useGroupJoin(present, context.wishlistId, context.isExample)
-  const links = giftLinks(present)
   const state = reservation.state
 
-  if (context.hidden) {
-    return links.length ? <ShopLink link={links[0]} /> : null
-  }
+  if (context.hidden) return null
   if (present.type === 'group' && state !== 'gifted') {
     return <div className="space-y-1.5">
       {!context.owner && <Button className="w-full" size={compact ? 'sm' : 'default'} loading={group.isPending} variant={group.joined ? 'outline' : 'default'} onClick={group.toggle}>{group.joined ? 'Не участвую' : 'Скинусь'}</Button>}
@@ -278,17 +270,20 @@ function GiftAction({ present, reservation, context, compact }: {
   }
   return <div className="flex items-center gap-2">
     <Button className="flex-1" size={compact ? 'sm' : 'default'} onClick={() => setEditing(true)}>Забронировать</Button>
-    {links.length > 0 && !compact && (
-      <Button variant="outline" size="icon" asChild>
-        <a href={links[0]} target="_blank" rel="noopener noreferrer" aria-label={`Открыть в магазине ${shopName(links[0])}`}><ExternalLink size={16} aria-hidden /></a>
-      </Button>
-    )}
+  </div>
+}
+
+function GiftLinks({ present }: { present: Present }) {
+  const links = giftLinks(present)
+  if (!links.length) return null
+  return <div className="flex flex-wrap gap-x-3 gap-y-2">
+    {links.map((link, index) => <ShopLink key={`${index}-${link}`} link={link} />)}
   </div>
 }
 
 function ShopLink({ link }: { link: string }) {
-  return <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-primary hover:underline">
-    {shopName(link)} <ExternalLink size={13} aria-hidden />
+  return <a href={link} title={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 text-body-sm font-semibold text-primary hover:underline [overflow-wrap:anywhere]">
+    {shopName(link)} <ExternalLink size={13} className="shrink-0" aria-hidden />
   </a>
 }
 
@@ -305,7 +300,6 @@ function GiftDetail({ present, context, onClose }: { present: Present | null; co
 
 function GiftDetailBody({ present, context }: { present: Present; context: Context }) {
   const reservation = useReservation(present, context.wishlistId, context.isExample)
-  const links = giftLinks(present)
   const images = present.images?.length ? present.images : present.cover ? [present.cover] : []
   return (
     <div className="space-y-5 pt-6 text-foreground">
@@ -314,15 +308,7 @@ function GiftDetailBody({ present, context }: { present: Present; context: Conte
       <SheetTitle className="heading text-title font-extrabold [overflow-wrap:anywhere]">{present.title}</SheetTitle>
       {present.price != null && <p className="text-title-sm font-bold text-primary">{formatPrice(present.price)}</p>}
       {present.description && <div className="space-y-3 whitespace-pre-wrap leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{present.description}</div>}
-      {links.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {links.map(link => (
-            <a key={link} href={link} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-body-sm hover:border-primary">
-              {shopName(link)} <ExternalLink size={13} aria-hidden />
-            </a>
-          ))}
-        </div>
-      )}
+      <GiftLinks present={present} />
       <GiftAction present={present} reservation={reservation} context={context} />
     </div>
   )
