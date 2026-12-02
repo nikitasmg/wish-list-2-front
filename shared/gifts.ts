@@ -1,5 +1,18 @@
 import type { Present } from './types'
 
+/** Настройка сюрприза относится к владельцу; гости должны видеть чужие брони. */
+export function giftsForViewer(presents: Present[], showAvailability: boolean, owner: boolean): Present[] {
+  if (!owner || showAvailability) return presents
+  return presents.map(present => ({
+    ...present,
+    reserved: false,
+    reservedByMe: false,
+    reservedByName: undefined,
+    gifted: false,
+    participantsCount: 0,
+  }))
+}
+
 /** Состояние подарка глазами гостя. «Подарено» важнее любой брони. */
 export type GiftStatus = 'free' | 'mine' | 'taken' | 'gifted'
 export type GiftFilter = 'all' | 'free' | 'taken' | 'gifted'

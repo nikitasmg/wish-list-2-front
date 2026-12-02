@@ -6,6 +6,8 @@ import { AxiosError } from 'axios'
 export const useApiGetMe = () => {
   return useQuery<{user: User}>({
     queryKey: ['me'],
+    // У гостя отсутствие сессии ожидаемо: публичная страница ждёт этот запрос.
+    retry: false,
     queryFn: async () => api.get<{user: User}>('auth/me')
   })
 }

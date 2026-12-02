@@ -5,6 +5,30 @@ const G = load('shared/gifts.ts')
 
 const p = (id, extra = {}) => ({ id, title: id, reserved: false, createdAt: '2026-01-01T00:00:00Z', ...extra })
 
+test('выключенная видимость скрывает от владельца брони и участие без изменения исходных данных', () => {
+  const original = p('a', { reserved: true, reservedByMe: true, reservedByName: 'Аня', gifted: true, participantsCount: 3 })
+  const [visible] = G.giftsForViewer([original], false, true)
+  assert.equal(visible.reserved, false)
+  assert.equal(visible.reservedByMe, false)
+  assert.equal(visible.reservedByName, undefined)
+  assert.equal(visible.gifted, false)
+  assert.equal(visible.participantsCount, 0)
+  assert.equal(visible.title, 'a')
+  assert.equal(original.reserved, true)
+  assert.equal(original.reservedByName, 'Аня')
+  assert.equal(original.participantsCount, 3)
+})
+
+test('включенная видимость возвращает владельцу статусы подарков', () => {
+  const original = p('a', { reserved: true, participantsCount: 3 })
+  assert.deepEqual(G.giftsForViewer([original], true, true), [original])
+})
+
+test('гости видят занятые подарки независимо от настройки владельца', () => {
+  const original = p('a', { reserved: true, reservedByName: 'Аня' })
+  assert.deepEqual(G.giftsForViewer([original], false, false), [original])
+})
+
 test('статус подарка глазами гостя', () => {
   assert.equal(G.giftStatus(p('a')), 'free')
   assert.equal(G.giftStatus(p('a', { reserved: true, reservedByMe: true })), 'mine')

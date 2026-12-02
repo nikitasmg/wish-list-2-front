@@ -15,7 +15,7 @@ import {
 import { ToastAction } from '@/components/ui/toast'
 import { toast } from '@/hooks/use-toast'
 import { cn, pluralizeRu } from '@/lib/utils'
-import { formatPrice, giftLinks, giftStatus, shopName, sortGifts } from '@/shared/gifts'
+import { formatPrice, giftLinks, giftStatus, giftsForViewer, shopName, sortGifts } from '@/shared/gifts'
 import { pageLook } from '@/shared/look'
 import { Present, Wishlist } from '@/shared/types'
 import { DndContext, DragEndEvent, PointerSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
@@ -59,7 +59,8 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
   const [order, setOrder] = useState<string[]>(() => sortGifts(presents).map(p => p.id))
   useEffect(() => { setOrder(sortGifts(presents).map(p => p.id)) }, [presents])
   const byId = new Map(presents.map(p => [p.id, p]))
-  const list = order.map(id => byId.get(id)).filter((p): p is Present => Boolean(p))
+  const showAvailability = wishlist.settings.showGiftAvailability
+  const list = giftsForViewer(order.map(id => byId.get(id)).filter((p): p is Present => Boolean(p)), showAvailability, true)
 
   const [freshIds, setFreshIds] = useState<string[]>([])
   const add = () => { setEditing(undefined); setOpen(true) }
@@ -113,7 +114,7 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
           </Button>
         </div>
 
-        {eventPassed && takenNotGifted.length > 0 && (
+        {showAvailability && eventPassed && takenNotGifted.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-card border bg-muted/40 p-4 text-body-sm">
             <Gift size={18} className="text-primary" aria-hidden />
             <span className="flex-1">Праздник прошёл. Отметить {takenNotGifted.length} {pluralizeRu(takenNotGifted.length, ['занятый подарок', 'занятых подарка', 'занятых подарков'])} подаренными?</span>
@@ -137,6 +138,7 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
                 <PresentRow
                   key={present.id}
                   present={present}
+                  showAvailability={showAvailability}
                   fresh={freshIds.includes(present.id)}
                   onEdit={() => { setEditing(present); setOpen(true) }}
                   onDelete={() => removePresent({ presentId: present.id })}
@@ -156,8 +158,9 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
   )
 }
 
-function PresentRow({ present, fresh, onEdit, onDelete, onGifted, onMain }: {
+function PresentRow({ present, showAvailability, fresh, onEdit, onDelete, onGifted, onMain }: {
   present: Present
+  showAvailability: boolean
   fresh: boolean
   onEdit: () => void
   onDelete: () => void
@@ -169,7 +172,7 @@ function PresentRow({ present, fresh, onEdit, onDelete, onGifted, onMain }: {
   const [askDelete, setAskDelete] = useState(false)
   const links = giftLinks(present)
   const status = giftStatus(present)
-  const label = present.type === 'group'
+  const label = !showAvailability ? 'Статус скрыт' : present.type === 'group'
     ? `${present.participantsCount ?? 0} ${pluralizeRu(present.participantsCount ?? 0, ['участник', 'участника', 'участников'])}`
     : status === 'gifted' ? 'Подарено' : status === 'free' ? 'Свободен' : 'Занят'
 
@@ -214,7 +217,7 @@ function PresentRow({ present, fresh, onEdit, onDelete, onGifted, onMain }: {
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={onEdit}>Редактировать</DropdownMenuItem>
           <DropdownMenuItem onClick={onMain}>{present.isMain ? 'Убрать «главную мечту»' : 'Сделать главной мечтой'}</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onGifted(!present.gifted)}>{present.gifted ? 'Снять «Уже подарено»' : 'Отметить «Уже подарено»'}</DropdownMenuItem>
+          {showAvailability && <DropdownMenuItem onClick={() => onGifted(!present.gifted)}>{present.gifted ? 'Снять «Уже подарено»' : 'Отметить «Уже подарено»'}</DropdownMenuItem>}
           {links[0] && <DropdownMenuItem asChild><a href={links[0]} target="_blank" rel="noopener noreferrer">Открыть в магазине</a></DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive" onClick={() => setAskDelete(true)}>
@@ -254,9 +257,9 @@ function GuestPreview({ wishlist, presents }: { wishlist: Wishlist; presents: Pr
                 <span className="block truncate text-label font-bold">{present.isMain && '★ '}{present.title}</span>
                 {present.price != null && <span className="block text-caption text-primary">{formatPrice(present.price)}</span>}
               </span>
-              <span className="shrink-0 rounded-control-lg bg-primary px-2.5 py-1 text-micro font-bold text-primary-foreground">
+              {wishlist.settings.showGiftAvailability && <span className="shrink-0 rounded-control-lg bg-primary px-2.5 py-1 text-micro font-bold text-primary-foreground">
                 {present.gifted ? 'подарено' : present.reserved ? 'занят' : 'Беру'}
-              </span>
+              </span>}
             </div>
           ))
         )}

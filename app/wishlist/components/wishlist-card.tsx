@@ -108,7 +108,7 @@ export const WishlistCard = ({ wishlist }: WishlistCardProps) => {
           {timing && <> · {timing.label}</>}
         </p>
 
-        {total > 0 && (
+        {wishlist.settings.showGiftAvailability && total > 0 && (
           <div className="space-y-1">
             <div className="text-caption text-muted-foreground">
               {reserved} из {total} подарков заняты

@@ -12,12 +12,12 @@ export default function Page() {
   const { data } = useApiGetWishlistByShortId(shortId as string)
   const wishlist = data?.data
   const { data: presentsData } = useApiGetAllPresents(wishlist?.id ?? '')
-  const { data: userData } = useApiGetMe()
+  const { data: userData, isPending: viewerPending } = useApiGetMe()
 
   const presents = presentsData?.data ?? []
   const isMyWishlist = userData?.user.id === wishlist?.userId
 
-  if (!wishlist) return null
+  if (!wishlist || viewerPending) return null
 
   return <WishlistLanding wishlist={wishlist} presents={presents} isMyWishlist={isMyWishlist} />
 }

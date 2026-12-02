@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { pluralRu } from '@/shared/event-date'
 import { isFromSanta } from '@/shared/santa'
-import { GiftFilter, filterGifts, formatPrice, giftCounts, giftLinks, shopName, sortGifts, takenLabel } from '@/shared/gifts'
+import { GiftFilter, filterGifts, formatPrice, giftCounts, giftLinks, giftsForViewer, shopName, sortGifts, takenLabel } from '@/shared/gifts'
 import { Block, Present, Wishlist } from '@/shared/types'
 import { Check, ChevronRight, ExternalLink, Gift, Lock, Star, StickyNote } from 'lucide-react'
 import * as React from 'react'
@@ -47,7 +47,7 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
     : view === 'cards' ? 'cards'
     // Старые вишлисты хранили вид в настройках.
     : wishlist.settings.presentsLayout === 'list' ? 'list' : 'cards'
-  const sorted = sortGifts(hidden ? presents.map(p => ({ ...p, reserved: false, reservedByMe: false, gifted: false })) : presents)
+  const sorted = sortGifts(giftsForViewer(presents, !hidden, true))
   const visible = hidden ? sorted : filterGifts(sorted, filter)
   const counts = giftCounts(sorted)
   const mainLarge = Boolean(wishlist.settings.mainDreamLarge) && layout === 'cards'
