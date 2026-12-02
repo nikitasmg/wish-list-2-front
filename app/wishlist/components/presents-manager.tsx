@@ -1,10 +1,11 @@
 'use client'
 
-import { useApiEditPresent, useApiRemovePresent, useApiReorderPresents, useApiSetGifted } from '@/api/present'
+import { useApiEditPresent, useApiGetReservationNames, useApiRemovePresent, useApiReorderPresents, useApiSetGifted } from '@/api/present'
 import { PresentModal } from '@/app/wishlist/components/present-modal'
 import { CardCover } from '@/components/card-cover'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Toggle } from '@/components/ui/switch'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +47,9 @@ export function presentForm(present: Present, patch: Partial<Present> = {}): For
  * перетаскиванием, ★ главная мечта всегда первой, «Так увидят гости» справа.
  */
 export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wishlist; presents: Present[]; autoAdd?: boolean }) {
+  const [revealedWishlist, setRevealedWishlist] = useState<string | null>(null)
+  const showReserverNames = revealedWishlist === wishlist.id
+  const names = useApiGetReservationNames(wishlist.id, showReserverNames)
   const [editing, setEditing] = useState<Present | undefined>()
   // «+» на карточке кабинета открывает форму сразу, без захода в конструктор.
   const [open, setOpen] = useState(Boolean(autoAdd))
@@ -59,7 +63,7 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
   const [order, setOrder] = useState<string[]>(() => sortGifts(presents).map(p => p.id))
   useEffect(() => { setOrder(sortGifts(presents).map(p => p.id)) }, [presents])
   const byId = new Map(presents.map(p => [p.id, p]))
-  const showAvailability = wishlist.settings.showGiftAvailability
+  const showAvailability = wishlist.settings.showGiftAvailability || showReserverNames
   const list = giftsForViewer(order.map(id => byId.get(id)).filter((p): p is Present => Boolean(p)), showAvailability, true)
 
   const [freshIds, setFreshIds] = useState<string[]>([])
@@ -114,6 +118,13 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
           </Button>
         </div>
 
+        <div className="space-y-2 rounded-card border bg-muted/40 p-4">
+          <Toggle label="Я всё равно хочу посмотреть, кто забронировал" checked={showReserverNames} onChange={checked => setRevealedWishlist(checked ? wishlist.id : null)} />
+          <p className="text-caption text-muted-foreground">Имена появятся только здесь. Анонимные брони останутся без имени.</p>
+          {showReserverNames && (names.isPending || names.isFetching) && <p role="status" className="text-caption text-muted-foreground">Загружаем имена…</p>}
+          {showReserverNames && names.isError && <p role="alert" className="text-body-sm text-destructive">Не удалось загрузить имена. <button type="button" className="underline" onClick={() => names.refetch()}>Попробовать снова</button></p>}
+        </div>
+
         {showAvailability && eventPassed && takenNotGifted.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-card border bg-muted/40 p-4 text-body-sm">
             <Gift size={18} className="text-primary" aria-hidden />
@@ -139,6 +150,7 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
                   key={present.id}
                   present={present}
                   showAvailability={showAvailability}
+                  reserverName={showReserverNames && !names.isError && !names.isFetching ? names.data?.data[present.id] : undefined}
                   fresh={freshIds.includes(present.id)}
                   onEdit={() => { setEditing(present); setOpen(true) }}
                   onDelete={() => removePresent({ presentId: present.id })}
@@ -158,9 +170,10 @@ export function PresentsManager({ wishlist, presents, autoAdd }: { wishlist: Wis
   )
 }
 
-function PresentRow({ present, showAvailability, fresh, onEdit, onDelete, onGifted, onMain }: {
+function PresentRow({ present, showAvailability, reserverName, fresh, onEdit, onDelete, onGifted, onMain }: {
   present: Present
   showAvailability: boolean
+  reserverName?: string
   fresh: boolean
   onEdit: () => void
   onDelete: () => void
@@ -200,7 +213,10 @@ function PresentRow({ present, showAvailability, fresh, onEdit, onDelete, onGift
 
       <button type="button" onClick={onEdit} className="flex min-w-0 items-center gap-3 text-left">
         <CardCover cover={present.images?.[0] || present.cover} letter={present.title} title={present.title} className="h-11 w-11 shrink-0 rounded-control" />
-        <span className="truncate text-body font-semibold">{present.title}</span>
+        <span className="min-w-0 text-left">
+          <span className="block truncate text-body font-semibold">{present.title}</span>
+          {reserverName !== undefined && <span className="block text-caption text-muted-foreground">{reserverName.trim() ? `Дарит ${reserverName}` : 'Анонимная бронь'}</span>}
+        </span>
         {present.isMain && <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-micro font-bold text-primary"><Star size={10} fill="currentColor" aria-hidden />главная мечта</span>}
         {present.type && present.type !== 'single' && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-micro font-semibold text-muted-foreground">{present.type === 'group' ? 'вскладчину' : 'набор'}</span>}
         {fresh && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-micro font-bold text-primary">новый</span>}

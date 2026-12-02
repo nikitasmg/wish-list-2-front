@@ -83,7 +83,7 @@ function HeroPreview() {
       </div>
       <Tag className="-right-4 top-[14px]"><Star size={15} className="text-warning" fill="currentColor" />Главная мечта — первой</Tag>
       <Tag className="-left-6 top-[636px]"><Check size={16} className="text-primary" />Ответили 12 гостей · 3 ребёнка</Tag>
-      <Tag className="-right-6 top-[636px]"><Lock size={15} className="text-tone-pink" />Маша не узнает, кто что дарит</Tag>
+      <Tag className="-right-6 top-[636px]"><Lock size={15} className="text-tone-pink" />Бронь может быть анонимной</Tag>
     </div>
   )
 }

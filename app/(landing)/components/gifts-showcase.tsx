@@ -23,7 +23,7 @@ export function GiftsShowcase() {
           <Eyebrow>Вишлист</Eyebrow>
           <h2 className="font-unbounded text-title-lg font-extrabold md:text-display-md">Бронь без регистрации. Сюрприз — сюрприз</h2>
           <p className="text-lead leading-relaxed text-muted-foreground">
-            Гость жмёт «Забронировать», подписывается как хочет — или анонимно. Другие гости видят «Дарит Аня», а вы — только что подарок занят.
+            Гость жмёт «Забронировать», подписывается как хочет — или анонимно. Другие гости видят «Дарит Аня», а вы можете сохранить сюрприз или открыть имена в кабинете.
           </p>
           <ul className="hidden flex-col gap-3 md:flex">
             <li className="flex items-center gap-2.5"><Star size={16} className="text-warning" fill="currentColor" aria-hidden />Главная мечта — первой и крупнее</li>
@@ -64,7 +64,7 @@ export function GiftsShowcase() {
           </div>
           <div className="flex items-center gap-3.5 rounded-card border border-primary/40 bg-primary/10 p-4 text-body-sm sm:col-span-3">
             <Gift size={22} className="shrink-0 text-primary" />
-            <span className="flex-1"><b>Ура! Вы дарите «Конструктор Вулкан».</b> Тёма не узнает, кто это, — сюрприз сохранится.</span>
+            <span className="flex-1"><b>Ура! Вы дарите «Конструктор Вулкан».</b> Передумаете — отмените бронь в карточке.</span>
             <span className="hidden rounded-control-lg bg-primary px-3.5 py-1.5 font-bold text-primary-foreground sm:inline">Отлично</span>
           </div>
         </div>

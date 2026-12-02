@@ -64,7 +64,7 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
       {block.caption && block.title && <p className="text-body-sm font-semibold text-primary">{block.caption}</p>}
       <h2 className="heading text-title-lg font-extrabold text-primary md:text-display-md md:leading-none">{block.title || block.caption || 'Вишлист'}</h2>
       <p className="text-muted-foreground">
-        {presents.length} {pluralRu(presents.length, ['подарок', 'подарка', 'подарков'])} · бронь без регистрации. Организатор не узнает, кто что дарит.
+        {presents.length} {pluralRu(presents.length, ['подарок', 'подарка', 'подарков'])} · бронь без регистрации. Можно забронировать анонимно.
       </p>
     </header>}
 
@@ -93,7 +93,7 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
       <div role="status" className="flex flex-wrap items-center gap-4 rounded-block border border-primary/40 bg-primary/10 p-5">
         <Gift className="shrink-0 text-primary" aria-hidden />
         <p className="min-w-0 flex-1 text-body-sm">
-          <b>Ура! Вы дарите «{thanks}».</b> Организатор не узнает, кто это, — сюрприз сохранится. Передумаете — отмените бронь в карточке.
+          <b>Ура! Вы дарите «{thanks}».</b> Передумаете — отмените бронь в карточке.
         </p>
         <Button size="sm" onClick={() => setThanks(null)}>Отлично</Button>
       </div>
@@ -261,6 +261,7 @@ function GiftAction({ present, reservation, context, compact }: {
         <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" />
         Анонимно
       </label>
+      <p className="text-caption text-muted-foreground">Подпись видна другим гостям, а организатор сможет её открыть. Для сюрприза выберите «Анонимно».</p>
       {santa && <p className="text-caption text-muted-foreground">Вы Тайный Санта — бронь без имени, получатель не узнает, кто дарит.</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" className="flex-1" loading={reservation.isPending}>Готово</Button>

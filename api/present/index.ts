@@ -11,6 +11,18 @@ export const useApiGetAllPresents = (wishlistId: string) => {
   })
 }
 
+/** Имена загружаются только после явного включения свитчера владельцем. */
+export const useApiGetReservationNames = (wishlistId: string, enabled: boolean) => {
+  return useQuery({
+    queryKey: ['presents', wishlistId, 'reservation-names'],
+    queryFn: () => api.get<{ data: Record<string, string> }>(`wishlists/${wishlistId}/reservations`),
+    enabled: Boolean(wishlistId) && enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+}
+
 export const useApiGetPresentById = (id: string) => {
   return useQuery<{ data: Present }>({
     queryKey: [ 'present', id ],

@@ -43,7 +43,7 @@ export function AccessPanel({ wishlist, onSettings, onCopy, onResponses, hasGues
           checked={wishlist.settings.showGiftAvailability}
           onChange={showGiftAvailability => onSettings({ ...wishlist.settings, showGiftAvailability })}
         />
-        <p className="text-caption text-muted-foreground">Кто именно дарит — не видно никогда: так обещано гостям.</p>
+        <p className="text-caption text-muted-foreground">Имена по умолчанию скрыты. Их можно отдельно открыть на экране «Подарки».</p>
       </section>
 
       {hasGuestBlocks && (
