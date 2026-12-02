@@ -24,6 +24,7 @@ type Context = {
   /** Брони не показываем: предпросмотр или владелец выключил «что занято». */
   hidden: boolean
   owner: boolean
+  showReserverNames: boolean
   isExample?: boolean
   confetti: boolean
   onDetails: (present: Present) => void
@@ -54,6 +55,7 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
 
   const context: Context = {
     wishlistId: wishlist.id, theme, hidden, owner, isExample,
+    showReserverNames: wishlist.settings.showGiftAvailability,
     confetti: Boolean(wishlist.settings.confettiOnReserve),
     onDetails: setDetail,
     onReserved: present => setThanks(present.title),
@@ -238,7 +240,7 @@ function GiftAction({ present, reservation, context, compact }: {
     </div>
   }
   if (state === 'taken') {
-    return <p className="flex items-center gap-1.5 text-body-sm text-muted-foreground"><Lock size={14} aria-hidden />{takenLabel(present)}</p>
+    return <p className="flex items-center gap-1.5 text-body-sm text-muted-foreground"><Lock size={14} aria-hidden />{takenLabel(present, context.showReserverNames)}</p>
   }
   if (editing) {
     return <form
@@ -261,7 +263,7 @@ function GiftAction({ present, reservation, context, compact }: {
         <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" />
         Анонимно
       </label>
-      <p className="text-caption text-muted-foreground">Подпись видна другим гостям, а организатор сможет её открыть. Для сюрприза выберите «Анонимно».</p>
+      <p className="text-caption text-muted-foreground">{context.showReserverNames ? 'Подпись видна другим гостям, а организатор сможет её открыть.' : 'Подпись скрыта от других гостей, но организатор сможет её открыть.'} Для сюрприза выберите «Анонимно».</p>
       {santa && <p className="text-caption text-muted-foreground">Вы Тайный Санта — бронь без имени, получатель не узнает, кто дарит.</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" className="flex-1" loading={reservation.isPending}>Готово</Button>

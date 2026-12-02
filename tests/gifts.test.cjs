@@ -53,6 +53,13 @@ test('подпись чужой брони', () => {
   assert.equal(G.takenLabel(p('a', { reserved: true })), 'Уже дарят')
 })
 
+test('выключенная видимость скрывает имя дарителя, сохраняя статус брони для гостей', () => {
+  const present = p('a', { reserved: true, reservedByName: 'Аня' })
+  assert.equal(G.takenLabel(present, false), 'Уже дарят')
+  assert.equal(G.takenLabel(present, true), 'Дарит Аня')
+  assert.equal(G.giftStatus(present), 'taken')
+})
+
 test('магазин — по хосту ссылки, без www', () => {
   assert.equal(G.shopName('https://www.ozon.ru/product/1'), 'ozon.ru')
   assert.equal(G.shopName('мусор'), '—')

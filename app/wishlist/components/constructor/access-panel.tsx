@@ -37,13 +37,13 @@ export function AccessPanel({ wishlist, onSettings, onCopy, onResponses, hasGues
       </section>
 
       <section className="space-y-3 border-t pt-4">
-        <h3 className="text-caption font-semibold text-muted-foreground">Что вижу я</h3>
+        <h3 className="text-caption font-semibold text-muted-foreground">Видимость брони</h3>
         <Toggle
-          label="Показывать мне, какие подарки заняты"
+          label="Показывать мне занятые подарки, а гостям — имена дарителей"
           checked={wishlist.settings.showGiftAvailability}
           onChange={showGiftAvailability => onSettings({ ...wishlist.settings, showGiftAvailability })}
         />
-        <p className="text-caption text-muted-foreground">Имена по умолчанию скрыты. Их можно отдельно открыть на экране «Подарки».</p>
+        <p className="text-caption text-muted-foreground">Если выключено, гости видят только «Уже дарят», без имени. Свои брони они по-прежнему могут отменять. Вы можете отдельно открыть имена на экране «Подарки».</p>
       </section>
 
       {hasGuestBlocks && (

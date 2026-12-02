@@ -53,9 +53,9 @@ export function giftCounts(presents: Pick<Present, 'reserved' | 'reservedByMe' |
   return counts
 }
 
-/** «Дарит Аня» — если гость подписался, иначе обезличенно. */
-export function takenLabel(present: Pick<Present, 'reservedByName'>): string {
-  const name = present.reservedByName?.trim()
+/** Подпись чужой брони: имя видно только при разрешённой видимости. */
+export function takenLabel(present: Pick<Present, 'reservedByName'>, showName = true): string {
+  const name = showName ? present.reservedByName?.trim() : undefined
   return name ? `Дарит ${name}` : 'Уже дарят'
 }
 
