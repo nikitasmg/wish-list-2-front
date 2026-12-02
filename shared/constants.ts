@@ -75,6 +75,12 @@ export const DRESS_DEFAULT = '#3B6FD8'
 /** Фон «своей схемы» для образца цвета: тёмная и светлая база. */
 export const CUSTOM_BASES = { dark: '#101216', light: '#F5F5F3' } as const
 
+/** Контрастный текст для растрового превью ссылки (без CSS-переменных браузера). */
+export const SHARE_TEXT_COLORS = {
+  dark: { foreground: '#F7F8FA', muted: '#B7C1D0' },
+  light: { foreground: '#182024', muted: '#57636D' },
+} as const
+
 /** Акценты «своей схемы»: пара «для тёмной базы» / «для светлой». */
 export const CUSTOM_ACCENTS = [
   { name: 'Коралл', dark: '#FF8A65', light: '#D2553A' },

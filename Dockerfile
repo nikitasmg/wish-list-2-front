@@ -40,6 +40,7 @@ RUN addgroup --system --gid 1001 nodejs && \
 
 # Копируем собранное приложение
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/assets/fonts ./assets/fonts
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
