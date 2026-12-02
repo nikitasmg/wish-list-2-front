@@ -30,6 +30,9 @@ import React from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+// Лимит совпадает с MaxPresentLinks на бэкенде.
+const MAX_PRESENT_LINKS = 5
+
 const FormSchema = z.object({
   title: z.string().trim().min(1, { message: 'Как называется подарок?' }),
   // Тот же лимит проверяет бэк — расхождение дало бы ошибку уже после отправки.
@@ -51,7 +54,7 @@ const FormSchema = z.object({
   coverUrl: z.string().optional(),
   type: z.enum(['single', 'group', 'multi']),
   images: z.array(z.string()).optional(),
-  links: z.array(z.string()).optional(),
+  links: z.array(z.string()).max(MAX_PRESENT_LINKS, { message: `Не больше ${MAX_PRESENT_LINKS} ссылок` }).optional(),
   isMain: z.boolean().optional(),
 })
 
@@ -103,6 +106,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
   })
 
   const presentType = form.watch('type')
+  const links = form.watch('links') ?? []
 
   // Reset form when modal opens or present changes
   React.useEffect(() => {
@@ -284,31 +288,39 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
                   onUploadingChange={setIsImageUploading}
                 />
                 <div className="space-y-2">
-                  <FormLabel>Ссылки</FormLabel>
-                  {(form.watch('links') ?? []).map((_, i) => (
+                  <p className="text-body-sm font-medium">Ссылки · {links.length} / {MAX_PRESENT_LINKS}</p>
+                  {links.map((_, i) => (
                     <div key={i} className="flex gap-2">
                       <Input
                         placeholder="https://..."
-                        value={form.watch('links')?.[i] ?? ''}
+                        aria-label={`Ссылка ${i + 1}`}
+                        value={links[i]}
                         onChange={(e) => {
                           const next = [...(form.watch('links') ?? [])]
                           next[i] = e.target.value
-                          form.setValue('links', next)
+                          form.setValue('links', next, { shouldValidate: true })
                         }}
                       />
                       <Button type="button" variant="outline" size="icon"
+                        aria-label={`Удалить ссылку ${i + 1}`}
                         onClick={() => {
                           const next = (form.watch('links') ?? []).filter((_, idx) => idx !== i)
-                          form.setValue('links', next)
+                          form.setValue('links', next, { shouldValidate: true })
                         }}>
                         <X size={16} />
                       </Button>
                     </div>
                   ))}
                   <Button type="button" variant="outline" size="sm"
-                    onClick={() => form.setValue('links', [...(form.watch('links') ?? []), ''])}>
+                    disabled={links.length >= MAX_PRESENT_LINKS}
+                    onClick={() => {
+                      const current = form.getValues('links') ?? []
+                      if (current.length < MAX_PRESENT_LINKS) form.setValue('links', [...current, ''])
+                    }}>
                     <Plus size={16} className="mr-1" /> Добавить ссылку
                   </Button>
+                  {links.length >= MAX_PRESENT_LINKS && <p className="text-caption text-muted-foreground">Можно добавить до {MAX_PRESENT_LINKS} ссылок. Удалите одну, чтобы добавить другую.</p>}
+                  {form.formState.errors.links?.message && <p role="alert" className="text-body-sm text-destructive">{form.formState.errors.links.message}</p>}
                 </div>
               </>
             )}
