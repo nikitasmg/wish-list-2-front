@@ -104,7 +104,6 @@ export function ChatCard({ slug, receiverName, unread }: { slug: string; receive
           )} />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="festive" loading={send.isPending}>Отправить</Button>
-            <p className="text-caption text-muted-foreground">В Telegram можно ответить прямо на сообщение бота.</p>
           </div>
         </form>
       </Form>

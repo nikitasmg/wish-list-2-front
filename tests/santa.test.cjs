@@ -5,7 +5,7 @@ const { load } = require('./load.cjs')
 const {
   formatBudget, formatDay, participantsLabel, toRoomInput, roomToFormValues,
   roomSchema, profileSchema, apiErrorMessage, EMPTY_ROOM_FORM, isValidSantaSlug, isValidRoomId,
-  emailSchema, codeSchema, canRemind, remindAvailableAt, readyCount, channelLabel, telegramActive, remindResultToast,
+  emailSchema, codeSchema, canRemind, remindAvailableAt, readyCount, channelLabel, emailActive, remindResultToast,
   toLocalInput, fromLocalInput, formatDrawAt, chatSchema, chatTabLabel, withChatRead,
   santaPromoVisible, serviceWishlistShortId, wishlistOptions, guestWishlistHref, isFromSanta, giftsReadyLabel,
 } = load('shared/santa.ts')
@@ -114,24 +114,24 @@ test('напомнить можно раз в 12 часов', () => {
 test('готовые к жеребьёвке и подпись канала', () => {
   assert.equal(readyCount([{ ready: true }, { ready: false }, { ready: true }]), 2)
   const base = { channel: '', email: '', emailVerified: false, emailPending: false, telegram: false, ready: false }
-  assert.equal(channelLabel({ ...base, channel: 'telegram', telegram: true, ready: true }), 'в Telegram')
+  assert.equal(channelLabel({ ...base, channel: 'telegram', telegram: true, ready: true }), '')
   assert.equal(channelLabel({ ...base, channel: 'email', email: 'a@b.ru', emailVerified: true, ready: true }), 'на почту a@b.ru')
   assert.equal(channelLabel(base), '')
 })
 
-test('Telegram подключён, только пока он текущий канал', () => {
-  const base = { channel: '', email: '', emailVerified: false, emailPending: false, telegram: false, ready: false }
-  assert.equal(telegramActive({ ...base, channel: 'telegram', telegram: true, ready: true }), true)
-  // Перешли на почту — чат остался, но вернуться к Telegram можно.
-  assert.equal(telegramActive({ ...base, channel: 'email', email: 'a@b.ru', emailVerified: true, telegram: true, ready: true }), false)
-  assert.equal(telegramActive(base), false)
+test('почта активна только после подтверждения и выбора канала', () => {
+  const base = { channel: '', email: '', emailVerified: false, ready: false }
+  assert.equal(emailActive(base), false)
+  assert.equal(emailActive({ ...base, channel: 'email', email: 'a@b.ru' }), false)
+  assert.equal(emailActive({ ...base, channel: 'email', email: 'a@b.ru', emailVerified: true }), true)
+  assert.equal(emailActive({ ...base, channel: 'telegram', email: 'a@b.ru', emailVerified: true, ready: true }), false)
 })
 
 test('тост «Напомнить» зависит от того, кому ушло', () => {
   assert.deepEqual(remindResultToast(2, 0), { title: 'Напомнили: 2 участника', description: undefined })
-  assert.deepEqual(remindResultToast(1, 3), { title: 'Напомнили: 1 участник', description: 'Ещё 3 участника без почты и Telegram.' })
-  assert.equal(remindResultToast(0, 1).title, 'Напоминать пока некому: у 1 участника не подключён канал')
-  assert.equal(remindResultToast(0, 5).title, 'Напоминать пока некому: у 5 участников не подключён канал')
+  assert.deepEqual(remindResultToast(1, 3), { title: 'Напомнили: 1 участник', description: 'Ещё 3 участника без подтверждённой почты.' })
+  assert.equal(remindResultToast(0, 1).title, 'Напоминать пока некому: у 1 участника не подтверждена почта')
+  assert.equal(remindResultToast(0, 5).title, 'Напоминать пока некому: у 5 участников не подтверждена почта')
   assert.deepEqual(remindResultToast(0, 0), { title: 'Всем уже есть что подарить' })
 })
 
@@ -231,4 +231,9 @@ test('гостевая страница вишлиста из конверта',
 test('счётчик готовых подарков', () => {
   assert.equal(giftsReadyLabel(0, 5), 'Подарки готовы у 0 из 5')
   assert.equal(giftsReadyLabel(5, 5), 'Подарки готовы у всех 5')
+})
+
+
+test('ошибка недоступной почты не предлагает подключить бота', () => {
+  assert.equal(apiErrorMessage({ response: { data: { error: 'отправка почты пока не настроена — подключите Telegram или попробуйте позже' } } }), 'Отправка почты пока не настроена — попробуйте позже.')
 })

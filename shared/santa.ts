@@ -129,6 +129,9 @@ export type ProfileValues = z.infer<typeof profileSchema>
 /** Текст ошибки для тоста: бэк кладёт его в { error }. */
 export function apiErrorMessage(err: unknown): string {
   const message = (err as { response?: { data?: { error?: unknown } } })?.response?.data?.error
+  if (typeof message === 'string' && message.includes('отправка почты пока не настроена')) {
+    return 'Отправка почты пока не настроена — попробуйте позже.'
+  }
   return typeof message === 'string' && message ? message : 'Что-то пошло не так. Попробуйте ещё раз.'
 }
 
@@ -160,18 +163,14 @@ export function readyCount(ps: { ready: boolean }[]): number {
   return ps.filter(p => p.ready).length
 }
 
-/** «в Telegram» / «на почту a@b.ru» / '' — для фразы «Результат придёт …». */
-export function channelLabel(n: SantaNotifyView): string {
-  if (!n.ready) return ''
-  return n.channel === 'telegram' ? 'в Telegram' : `на почту ${n.email}`
+/** Почта должна быть подтверждена и выбрана текущим каналом уведомлений. */
+export function emailActive(n: SantaNotifyView): boolean {
+  return n.channel === 'email' && n.emailVerified && !!n.email
 }
 
-/**
- * Telegram — текущий канал. Чат остаётся привязанным и после перехода на
- * почту: тогда предлагаем подключить Telegram заново, а не «уже подключён».
- */
-export function telegramActive(n: SantaNotifyView): boolean {
-  return n.channel === 'telegram' && n.telegram
+/** Подпись текущей почты; старые подключения других каналов не показываем. */
+export function channelLabel(n: SantaNotifyView): string {
+  return emailActive(n) ? `на почту ${n.email}` : ''
 }
 
 /** Тост после «Напомнить»: sent — кому ушло, unreachable — без канала. */
@@ -179,12 +178,12 @@ export function remindResultToast(sent: number, unreachable: number): { title: s
   if (sent > 0) {
     return {
       title: `Напомнили: ${participantsLabel(sent)}`,
-      description: unreachable > 0 ? `Ещё ${participantsLabel(unreachable)} без почты и Telegram.` : undefined,
+      description: unreachable > 0 ? `Ещё ${participantsLabel(unreachable)} без подтверждённой почты.` : undefined,
     }
   }
   if (unreachable > 0) {
     const who = `${unreachable} ${pluralRu(unreachable, ['участника', 'участников', 'участников'])}`
-    return { title: `Напоминать пока некому: у ${who} не подключён канал`, description: 'Позовите их сами.' }
+    return { title: `Напоминать пока некому: у ${who} не подтверждена почта`, description: 'Позовите их сами.' }
   }
   return { title: 'Всем уже есть что подарить' }
 }

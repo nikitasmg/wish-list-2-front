@@ -106,7 +106,7 @@ export default function SantaRoomPage() {
                     {p.ready
                       ? <CircleCheck className="size-3.5 text-success" aria-hidden />
                       : <CircleDashed className="size-3.5" aria-hidden />}
-                    {p.ready ? 'канал подтверждён' : 'нет почты или Telegram'}
+                    {p.ready ? 'готов к жеребьёвке' : 'почта не подтверждена'}
                     {' · '}
                     {[p.hasWishes && 'пожелания', p.hasWishlist && 'вишлист'].filter(Boolean).join(' + ') || 'пожеланий нет'}
                   </span>
@@ -135,17 +135,17 @@ export default function SantaRoomPage() {
               {!owner.ready && (
                 <p role="status" className="rounded-control border border-destructive/40 bg-destructive/10 px-4 py-3 text-body-sm">
                   {open
-                    ? 'Подключите почту или Telegram — иначе вы не попадёте в жеребьёвку.'
-                    : 'У вас не подключены почта и Telegram, поэтому вы не попали в пары. Подключите канал и перезапустите жеребьёвку.'}
+                    ? 'Подключите почту — иначе вы не попадёте в жеребьёвку.'
+                    : 'У вас не подтверждена почта, поэтому вы не попали в пары. Подтвердите почту и перезапустите жеребьёвку.'}
                 </p>
               )}
               <p className="text-body-sm text-muted-foreground">
                 {open
-                  ? 'В своей карточке вы подключаете почту или Telegram и пишете пожелания — как и остальные участники.'
+                  ? 'В своей карточке вы подключаете почту и пишете пожелания — как и остальные участники.'
                   : 'В своей карточке вы узнаете своего получателя и напишете ему в анонимный чат.'}
               </p>
               <Button asChild variant={owner.ready ? 'secondary' : 'festive'} className="w-full">
-                <Link href={invitePath}>{owner.ready ? 'Моя карточка' : 'Подключить почту или Telegram'}</Link>
+                <Link href={invitePath}>{owner.ready ? 'Моя карточка' : 'Подключить почту'}</Link>
               </Button>
             </section>
           )}
@@ -172,7 +172,7 @@ export default function SantaRoomPage() {
                 {room.drawFailedAt && (
                   <p role="alert" className="rounded-control border border-destructive/40 bg-destructive/10 px-4 py-3 text-body-sm">
                     Жеребьёвка по расписанию не прошла: мало готовых участников. Попросите остальных подключить почту
-                    или Telegram и проведите жеребьёвку вручную — или назначьте новое время в настройках.
+                    и проведите жеребьёвку вручную — или назначьте новое время в настройках.
                   </p>
                 )}
                 {drawAtLabel && (
@@ -183,8 +183,8 @@ export default function SantaRoomPage() {
                 )}
                 <p className="text-body-sm text-muted-foreground">
                   {enough
-                    ? `Готовы ${ready} из ${participants.length}. Каждый готовый узнает, кому дарит; кто не подтвердил почту или Telegram — в жеребьёвку не попадёт.`
-                    : `Нужно минимум ${participantsLabel(MIN_PARTICIPANTS)} с подтверждённой почтой или Telegram, сейчас готовы ${ready} из ${participants.length}.`}
+                    ? `Готовы ${ready} из ${participants.length}. Каждый готовый узнает, кому дарит; кто не подтвердил почту — в жеребьёвку не попадёт.`
+                    : `Нужно минимум ${participantsLabel(MIN_PARTICIPANTS)} с подтверждённой почтой, сейчас готовы ${ready} из ${participants.length}.`}
                 </p>
                 <ConfirmAction
                   trigger={<Button variant="festive" size="lg" className="w-full" disabled={!enough} loading={draw.isPending}>Провести жеребьёвку</Button>}
@@ -221,7 +221,7 @@ export default function SantaRoomPage() {
               <h2 className="text-title-xs">Напомнить</h2>
             </div>
             <p className="text-body-sm text-muted-foreground">
-              Пришлём просьбу написать пожелания тем, у кого их нет. Участникам без почты и Telegram
+              Пришлём просьбу написать пожелания тем, у кого их нет. Участникам без подтверждённой почты
               напоминание не дойдёт — позовите их сами.
             </p>
             <Button

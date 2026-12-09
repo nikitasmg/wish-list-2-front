@@ -177,11 +177,6 @@ export const useApiSantaVerifyEmail = (slug: string) => {
   })
 }
 
-export const useApiSantaTelegramLink = (slug: string) =>
-  useMutation<Data<{ url: string }>, AxiosError>({
-    mutationFn: () => api.post(`santa/r/${seg(slug)}/me/telegram`, undefined, { headers: santaHeaders(slug) }),
-  })
-
 export const useApiSantaChat = (slug: string, withWho: SantaChatWith) => {
   const queryClient = useQueryClient()
   return useQuery({
