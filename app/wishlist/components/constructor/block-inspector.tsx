@@ -4,10 +4,12 @@ import { blockIcon, viewIcon } from '@/app/wishlist/components/constructor/block
 import { Field, Segmented, Toggle, ViewTiles } from '@/app/wishlist/components/constructor/controls'
 import { DateTimePicker } from '@/components/ui/date-time-picker'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { BLOCK_CATALOG, localDateTime } from '@/shared/editor-model'
-import { Block, Wishlist } from '@/shared/types'
+import { Block, BlockType, Wishlist } from '@/shared/types'
 import * as React from 'react'
 import { BlockFields } from './block-fields'
+import { InlineTextEditor } from './inline-text-editor'
 
 type Props = {
   block?: Block
@@ -16,14 +18,15 @@ type Props = {
   wishlist: Wishlist
   onChange: (block: Block, key?: string) => void
   onWishlist: (patch: Partial<Wishlist>, key?: string) => void
+  onAddTextAfter: (id: string) => void
+  onConvertText: (id: string, type: BlockType) => void
 }
 
 /**
- * Вкладка «Блок». Правило одно для всех блоков: то, что видит гость, правится
- * прямо на странице или в полях выше, поведение блока — ниже. Секрет до даты —
+ * Вкладка «Блок». Содержимое правится в полях выше, поведение блока — ниже. Секрет до даты —
  * в самом низу, у любого блока.
  */
-export function BlockInspector({ block, alone, wishlist, onChange, onWishlist }: Props) {
+export function BlockInspector({ block, alone, wishlist, onChange, onWishlist, onAddTextAfter, onConvertText }: Props) {
   if (!block) {
     return (
       <p className="p-6 text-body-sm text-muted-foreground">
@@ -35,6 +38,8 @@ export function BlockInspector({ block, alone, wishlist, onChange, onWishlist }:
   const info = BLOCK_CATALOG.find(item => item.type === block.type)
   const change = (patch: Partial<Block>, key?: string) => onChange({ ...block, ...patch }, key)
   const Icon = blockIcon(block.type)
+  const legacyText = String(block.data.content ?? '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/\r?\n/g, '<br>')
 
   return (
     <div className="space-y-5 p-5">
@@ -57,6 +62,24 @@ export function BlockInspector({ block, alone, wishlist, onChange, onWishlist }:
             <Input value={block.title ?? ''} onChange={e => change({ title: e.target.value }, `title:${block.id}`)} />
           </Field>
         </>
+      )}
+
+      {block.type === 'text' && (
+        <Field label="Текст блока">
+          <InlineTextEditor
+            key={block.id}
+            inPanel
+            className={cn(block.data.align === 'center' && 'text-center', block.data.size === 'sm' ? 'text-body-sm' : block.data.size === 'lg' ? 'text-body-lg' : 'text-lead')}
+            html={String(block.data.html || legacyText)}
+            onChange={html => {
+              const data: Block['data'] = { ...block.data, html }
+              delete data.content
+              change({ data }, `text:${block.id}`)
+            }}
+            onSplit={() => onAddTextAfter(block.id)}
+            onConvert={type => onConvertText(block.id, type)}
+          />
+        </Field>
       )}
 
       {block.type === 'cover' && (

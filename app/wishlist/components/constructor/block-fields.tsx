@@ -48,7 +48,6 @@ export function BlockFields({ block, onChange }: { block: Block; wishlist?: Wish
     case 'text':
       return (
         <div className="space-y-4">
-          <p className="text-caption text-muted-foreground">Текст правится прямо на странице. «/» в пустом блоке меняет его тип.</p>
           <Field label="Размер текста">
             <Segmented label="Размер текста" value={(data.size as 'sm' | 'md' | 'lg') ?? 'md'} options={[['sm', 'Мелкий'], ['md', 'Обычный'], ['lg', 'Крупный']] as const} onChange={size => onChange({ ...data, size })} />
           </Field>

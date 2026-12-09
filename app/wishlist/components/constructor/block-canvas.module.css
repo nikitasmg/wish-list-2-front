@@ -1,0 +1,16 @@
+.controls {
+  container: block-controls / inline-size;
+}
+
+.inlineActions {
+  display: none;
+}
+
+@container block-controls (min-width: 13rem) {
+  .inlineActions { display: flex; }
+  .compactActions { display: none; }
+}
+
+@container block-controls (max-width: 6rem) {
+  .blockIcon { display: none; }
+}
