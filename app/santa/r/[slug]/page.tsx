@@ -58,7 +58,7 @@ function InvitePage() {
   if (invite.isError) {
     return (
       <div className="space-y-4">
-        <p className="text-body text-muted-foreground">Не удалось загрузить приглашение</p>
+        <p className="text-body text-muted-foreground">Не удалось загрузить приглашение. Проверьте соединение и попробуйте ещё раз.</p>
         <Button variant="secondary" onClick={() => invite.refetch()}>Повторить</Button>
       </div>
     )
@@ -72,7 +72,7 @@ function InvitePage() {
     // иначе участник по токену создал бы себе двойника.
     return (
       <div className="space-y-4">
-        <p className="text-body text-muted-foreground">Не удалось загрузить ваше участие</p>
+        <p className="text-body text-muted-foreground">Не удалось загрузить ваше участие. Проверьте соединение и попробуйте ещё раз.</p>
         <Button variant="secondary" onClick={() => me.refetch()}>Повторить</Button>
       </div>
     )
@@ -114,7 +114,7 @@ function InvitePage() {
 export default function SantaInvitePage() {
   // useSearchParams требует границу Suspense.
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<p className="text-body text-muted-foreground">Загружаем приглашение…</p>}>
       <InvitePage />
     </Suspense>
   )

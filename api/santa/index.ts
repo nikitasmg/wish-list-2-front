@@ -97,34 +97,47 @@ export const useApiSantaRemind = (roomId: string) => {
 
 // ── Участник ───────────────────────────────────────────────────────
 
-export const useApiSantaInvite = (slug: string) =>
-  useQuery({
-    queryKey: ['santa-invite', slug],
-    enabled: isValidSantaSlug(slug),
-    queryFn: () => api.get<Data<SantaInvite>>(`santa/r/${seg(slug)}`),
-    retry: false,
-  })
+// Opening an invitation must finish even when a mobile connection stalls.
+// A stale browser offline flag must not pause these initial requests forever.
+export const SANTA_LOAD_TIMEOUT_MS = 15_000
 
-/** null — этот браузер (и аккаунт) в комнате не состоит: показать вступление. */
+export const santaInviteQueryOptions = (slug: string) => ({
+  queryKey: ['santa-invite', slug],
+  enabled: isValidSantaSlug(slug),
+  networkMode: 'always' as const,
+  queryFn: ({ signal }: { signal: AbortSignal }) => api.get<Data<SantaInvite>>(`santa/r/${seg(slug)}`, {
+    timeout: SANTA_LOAD_TIMEOUT_MS, signal,
+  }),
+  retry: false as const,
+})
+
+export const useApiSantaInvite = (slug: string) => useQuery(santaInviteQueryOptions(slug))
+
+/** null means a confirmed 404; network errors must never offer duplicate joining. */
+export const santaMeQueryOptions = (slug: string, enabled: boolean) => ({
+  queryKey: ['santa-me', slug],
+  enabled: enabled && isValidSantaSlug(slug),
+  networkMode: 'always' as const,
+  retry: false as const,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    try {
+      return await api.get<Data<SantaMe>>(`santa/r/${seg(slug)}/me`, {
+        headers: santaHeaders(slug), timeout: SANTA_LOAD_TIMEOUT_MS, signal,
+      })
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) return null
+      throw err
+    }
+  },
+})
+
 export const useApiSantaMe = (slug: string, enabled: boolean) =>
   useQuery({
-    queryKey: ['santa-me', slug],
-    enabled: enabled && isValidSantaSlug(slug),
-    retry: false,
-    // Ждём жеребьёвку по расписанию; после неё — свежие счётчики чата.
+    ...santaMeQueryOptions(slug, enabled),
+    // Scheduled draw and unread chat counters.
     refetchInterval: query => {
       const me = query.state.data?.data
       return me && (me.room.status === 'drawn' || me.room.drawAt) ? ROOM_POLL_MS : false
-    },
-    queryFn: async () => {
-      try {
-        return await api.get<Data<SantaMe>>(`santa/r/${seg(slug)}/me`, { headers: santaHeaders(slug) })
-      } catch (err) {
-        // Устаревший токен (участника убрали, комнату удалили) — не ошибка,
-        // а «вы не в комнате».
-        if (isAxiosError(err) && err.response?.status === 404) return null
-        throw err
-      }
     },
   })
 
