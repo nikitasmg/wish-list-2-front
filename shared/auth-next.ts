@@ -1,4 +1,4 @@
-import { MAIN_ORIGIN, SANTA_ORIGIN, safeNext } from './santa-route'
+import { MAIN_ORIGIN, SANTA_ORIGIN, safeAuthNext } from './santa-route'
 
 const KEY = 'auth:next'
 
@@ -11,7 +11,7 @@ function allowed(): string[] {
  * и параметр теряет — поэтому sessionStorage, а не только адресная строка.
  */
 export function rememberNext(raw: string | null): void {
-  const next = safeNext(raw, allowed())
+  const next = safeAuthNext(raw, allowed())
   try {
     if (next) sessionStorage.setItem(KEY, next)
     else sessionStorage.removeItem(KEY)
@@ -29,13 +29,13 @@ export function takeNext(fallback = '/wishlist'): string {
   } catch {
     raw = null
   }
-  return safeNext(raw, allowed()) ?? fallback
+  return safeAuthNext(raw, allowed()) ?? fallback
 }
 
 /** Запомненный адрес возврата без стирания — чтобы не потерять его при ошибке входа. */
 export function peekNext(): string | null {
   try {
-    return safeNext(sessionStorage.getItem(KEY), allowed())
+    return safeAuthNext(sessionStorage.getItem(KEY), allowed())
   } catch {
     return null
   }

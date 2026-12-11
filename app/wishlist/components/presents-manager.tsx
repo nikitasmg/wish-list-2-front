@@ -185,7 +185,7 @@ function PresentRow({ present, showAvailability, reserverName, fresh, onEdit, on
   const [askDelete, setAskDelete] = useState(false)
   const links = giftLinks(present)
   const status = giftStatus(present)
-  const label = !showAvailability ? 'Статус скрыт' : present.type === 'group'
+  const label = present.poolConfigured ? 'Сюрприз' : !showAvailability ? 'Статус скрыт' : present.type === 'group'
     ? `${present.participantsCount ?? 0} ${pluralizeRu(present.participantsCount ?? 0, ['участник', 'участника', 'участников'])}`
     : status === 'gifted' ? 'Подарено' : status === 'free' ? 'Свободен' : 'Занят'
 

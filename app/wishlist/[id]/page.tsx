@@ -1,6 +1,7 @@
 'use client'
 import { useApiGetAllPresents } from '@/api/present'
-import { useApiGetWishlistById } from '@/api/wishlist'
+import { OwnedWishlist } from '@/components/owned-wishlist'
+import type { Wishlist } from '@/shared/types'
 import { PresentCard } from '@/app/wishlist/[id]/present/components/present-card'
 import { PresentModal } from '@/app/wishlist/components/present-modal'
 import { Breadcrumbs } from '@/components/breadcrumbs'
@@ -15,15 +16,13 @@ import * as React from 'react'
 
 export default function Page() {
   const { id } = useParams()
+  return <OwnedWishlist id={id as string}>{wishlist => <WishlistContents wishlist={wishlist} />}</OwnedWishlist>
+}
+
+function WishlistContents({ wishlist }: { wishlist: Wishlist }) {
+  const id = wishlist.id
   const [presentModalOpen, setPresentModalOpen] = React.useState(false)
-
-  const { data } = useApiGetWishlistById(id as string)
-  const { data: presents } = useApiGetAllPresents(id as string)
-  const wishlist = data?.data
-
-  if (!wishlist) {
-    return null
-  }
+  const { data: presents } = useApiGetAllPresents(id)
 
   return (
     <div className="flex flex-col gap-5">

@@ -1,0 +1,78 @@
+// Uses only the isolated synthetic preview; no real accounts or SMTP.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const assert = require('node:assert/strict')
+const base = process.env.BASE || 'http://localhost:3000'
+const apiBase = process.env.API_BASE || `${base}/api/v1`
+const id = '55555555-5555-4555-8555-555555555555'
+const wait = () => new Promise(resolve => setTimeout(resolve, 1100))
+async function main() {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] })
+  const contexts = []
+  const errors = []
+  const login = async (name, mobile = false) => {
+    await wait()
+    const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 1000 } })
+    contexts.push(context)
+    await context.addInitScript(() => localStorage.setItem('cookie_consent', '1'))
+    await context.route('**/*', route => [base, new URL(apiBase).origin].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort())
+    const csrf = await context.request.get(`${apiBase}/auth/csrf`)
+    const { csrfToken } = await csrf.json()
+    const response = await context.request.post(`${apiBase}/auth/login`, { headers: { Origin: base, 'X-CSRF-Token': csrfToken }, data: { method: 'email', identifier: `${name}@example.org`, password: 'PreviewGiftAa8' } })
+    assert.equal(response.status(), 200, await response.text())
+    const page = await context.newPage()
+    page.on('pageerror', e => errors.push(e.message))
+    await page.goto(`${base}/gifts/${id}`)
+    await page.getByRole('heading', { name: 'Подарок в складчину', exact: true }).waitFor()
+    return { context, page }
+  }
+  try {
+    const anya = await login('anya')
+    await anya.page.getByRole('heading', { name: 'Управление сбором' }).waitFor()
+    assert.equal(await anya.page.getByText(/^Обещано:/).count(), 2)
+    const boris = await login('boris', true)
+    await boris.page.getByText('Борис (вы)', { exact: true }).waitFor()
+    assert.equal(await boris.page.getByText(/^Обещано:/).count(), 1)
+    assert.equal(await boris.page.getByRole('heading', { name: 'Управление сбором' }).count(), 0)
+    assert.ok(await boris.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    await wait()
+    await boris.page.getByLabel('Мой обещанный взнос, ₽').fill('1600,25')
+    await boris.page.getByRole('button', { name: 'Сохранить мой взнос' }).click()
+    await boris.page.getByRole('status').filter({ hasText: 'Сохранено' }).waitFor()
+    await boris.page.getByText(/Обещано:.*1.*600,25/).waitFor()
+    await wait()
+    await anya.page.getByRole('button', { name: 'Предложить роль организатора' }).click()
+    await anya.page.getByText(/До принятия вы остаётесь организатором/).waitFor()
+    await wait()
+    await boris.page.reload()
+    await boris.page.getByRole('button', { name: 'Принять роль организатора' }).click()
+    await boris.page.getByRole('heading', { name: 'Управление сбором' }).waitFor()
+    await anya.page.reload()
+    await anya.page.getByText('Аня (вы)', { exact: true }).waitFor()
+    assert.equal(await anya.page.getByText(/^Обещано:/).count(), 1)
+    const owner = await login('owner')
+    await owner.page.getByRole('button', { name: 'Вступить в складчину' }).waitFor()
+    assert.equal(await owner.page.getByText('Борис', { exact: true }).count(), 0)
+    await wait()
+    const hidden = await owner.context.request.get(`${apiBase}/gifts/${id}`)
+    assert.equal(hidden.status(), 404)
+    const pub = await owner.context.request.get(`${apiBase}/wishlists/44444444-4444-4444-8444-444444444444/presents`)
+    const data = await pub.json()
+    assert.equal(data.data[0].participantsCount, 0)
+    assert.equal(data.data[0].reserved, false)
+    assert.ok(!JSON.stringify(data).includes('organizer'))
+    await wait()
+    let posts = 0
+    owner.context.on('request', request => { if (request.method() === 'POST' && request.url().includes('gift-unsubscribe')) posts++ })
+    await owner.page.goto(`${base}/gift-unsubscribe#token=synthetic-invalid-token`)
+    await owner.page.getByRole('button', { name: 'Подтвердить отписку' }).waitFor()
+    assert.equal(posts, 0)
+    assert.equal(new URL(owner.page.url()).hash, '')
+    const [unsubscribe] = await Promise.all([owner.page.waitForResponse(response => response.url().includes('/auth/gift-unsubscribe') && response.request().method() === 'POST'), owner.page.getByRole('button', { name: 'Подтвердить отписку' }).click()])
+    assert.equal(unsubscribe.status(), 422)
+    await owner.page.locator('p[role=alert]').waitFor()
+    assert.equal(posts, 1)
+    assert.deepEqual(errors, [])
+    console.log('PASS: real API, member/organizer/owner privacy, precise pledge, consent transfer, mobile width, explicit unsubscribe')
+  } finally { for (const context of contexts) await context.close(); await browser.close() }
+}
+main().catch(e => { console.error(e); process.exitCode = 1 })

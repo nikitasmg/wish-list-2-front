@@ -1,7 +1,6 @@
-import { Metrika } from '@/components/metrica'
-import { Suspense } from 'react'
+import { SiteAnalytics } from '@/components/site-analytics'
+import { AUTH_LINK_CAPTURE_SCRIPT } from '@/shared/auth-link'
 import * as React from 'react'
-import { GoogleTagManager } from '@next/third-parties/google'
 import Providers from '@/app/providers'
 import { Toaster } from '@/components/ui/toaster'
 import { CookieBanner } from '@/components/cookie-banner'
@@ -63,19 +62,16 @@ export default function RootLayout({
   return (
     <html lang="ru" suppressHydrationWarning>
     <head>
+      <script dangerouslySetInnerHTML={{ __html: AUTH_LINK_CAPTURE_SCRIPT }} />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href={HEADING_FONTS_CSS} />
     </head>
     <body
       className={`${manrope.variable} antialiased`}
     >
-    <Suspense fallback={null}>
-      <Metrika />
-    </Suspense>
-    <GoogleTagManager gtmId="GTM-K4T9P9B5" />
-    <Providers>
-      {children}
-    </Providers>
+    <SiteAnalytics>
+      <Providers>{children}</Providers>
+    </SiteAnalytics>
     <Toaster />
     <CookieBanner />
     </body>

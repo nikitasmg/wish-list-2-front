@@ -57,7 +57,7 @@ export function useWishlistDraft(initial: Wishlist) {
       throw new Error('conflict')
     }
     saved.current = result.data
-    client.setQueryData(['wishlist', initial.id], result)
+    client.setQueryData(['wishlist', initial.id, 'owner', initial.userId], result)
     void client.invalidateQueries({ queryKey: ['wishlists'] })
     // Do not replace the local draft with a response to an older edit.
   }, () => {

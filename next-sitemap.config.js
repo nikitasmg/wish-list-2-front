@@ -2,7 +2,7 @@ module.exports = {
   siteUrl: 'https://prosto-namekni.ru',
   generateRobotsTxt: false,
   sitemapSize: 7000,
-  exclude: ['/oauth', '/wishlist', '/wishlist/*', '/s/*', '/login', '/registration', '/templates', '/santa', '/santa/*'],
+  exclude: ['/gifts/*', '/gift-unsubscribe', '/oauth', '/wishlist', '/wishlist/*', '/s/*', '/login', '/registration', '/forgot-password', '/resend-confirmation', '/reset-password', '/verify-email', '/templates', '/santa', '/santa/*'],
   robotsTxtOptions: {
     policies: [
       {

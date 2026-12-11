@@ -32,6 +32,7 @@ test('/santa на основном домене уводит на поддоме
 
 test('вход нужен кабинету вишлистов и комнатам организатора', () => {
   assert.equal(needsLogin('/wishlist'), true)
+  assert.equal(needsLogin('/wishlist-for'), false)
   assert.equal(needsLogin('/wishlist/1'), true)
   assert.equal(needsLogin('/santa/rooms'), true)
   assert.equal(needsLogin('/santa/rooms/new'), true)
@@ -64,8 +65,8 @@ test('после входа ведём только к себе', () => {
 
 test('ссылка на вход несёт адрес возврата', () => {
   assert.equal(
-    loginUrl(`${ORIGIN}/rooms?a=1`, 'https://prosto-namekni.ru'),
-    'https://prosto-namekni.ru/login?next=https%3A%2F%2Fsanta.prosto-namekni.ru%2Frooms%3Fa%3D1',
+    loginUrl(`${ORIGIN}/rooms?a=1`, 'https://prosto-namekni.ru', ORIGIN),
+    'https://prosto-namekni.ru/login?next=https%3A%2F%2Fsanta.prosto-namekni.ru%2Frooms',
   )
 })
 

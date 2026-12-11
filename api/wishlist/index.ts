@@ -1,4 +1,5 @@
 import api from '@/lib/api'
+import { useApiGetMe } from '@/api/user'
 import { Block, RowSettings, Wishlist } from '@/shared/types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
@@ -11,10 +12,16 @@ export const useApiGetAllWishlists = (enabled = true) => {
   })
 }
 
+/** Full document for the current owner; never reuse public or another account's cache. */
 export const useApiGetWishlistById = (id: string) => {
+  const me = useApiGetMe()
   return useQuery<{ data: Wishlist }>({
-    queryKey: [ 'wishlist', id ],
-    queryFn: async () => api.get<{ data: Wishlist }>(`wishlists/${id}`),
+    queryKey: ['wishlist', id, 'owner', me.data?.user.id],
+    queryFn: () => api.get<{ data: Wishlist }>(`wishlists/${id}`),
+    enabled: Boolean(id && me.data?.user.id),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   })
 }
 

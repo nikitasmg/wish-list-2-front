@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { CardCover } from '@/components/card-cover'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -200,7 +201,10 @@ function GiftTile({ present, ...context }: Context & { present: Present }) {
  * «Вы дарите · Отменить». Чужая бронь — «Дарит Аня» или «Уже дарят»,
  * подаренный — «Уже подарено». Владелец видит только факт брони.
  */
-function GiftAction({ present, reservation, context, compact }: {
+function GiftAction(props: { present: Present; reservation: ReturnType<typeof useReservation>; context: Context; compact?: boolean }) {
+ return <div className="space-y-2"><GiftActionInner {...props} />{!props.context.owner && !props.context.hidden && !props.context.isExample && props.present.poolConfigured && !props.present.gifted && <Link className="block text-center text-body-sm underline" href={`/gifts/${props.present.id}`}>Подарить в складчину</Link>}</div>
+}
+function GiftActionInner({ present, reservation, context, compact }: {
   present: Present
   reservation: ReturnType<typeof useReservation>
   context: Context
@@ -221,7 +225,9 @@ function GiftAction({ present, reservation, context, compact }: {
   const state = reservation.state
 
   if (context.hidden) return null
+  if (present.poolConfigured && !context.isExample && state !== 'gifted') return context.owner ? <p className="text-body-sm text-muted-foreground">Подготовка подарка останется сюрпризом</p> : null
   if (present.type === 'group' && state !== 'gifted') {
+    if (!context.isExample) return <p className="text-body-sm text-muted-foreground">Совместный подарок</p>
     return <div className="space-y-1.5">
       {!context.owner && <Button className="w-full" size={compact ? 'sm' : 'default'} loading={group.isPending} variant={group.joined ? 'outline' : 'default'} onClick={group.toggle}>{group.joined ? 'Не участвую' : 'Скинусь'}</Button>}
       <p className="text-center text-caption text-muted-foreground">{group.count} {pluralRu(group.count, ['человек', 'человека', 'человек'])} уже {pluralRu(group.count, ['скидывается', 'скидываются', 'скидываются'])}</p>

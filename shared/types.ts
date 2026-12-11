@@ -184,6 +184,8 @@ export type Present = {
   /** single — один даритель, group — скидываются, multi — набор вещей. */
   type: 'single' | 'group' | 'multi';
   participantsCount: number;
+  /** Owner-selected collection format; reveals no room state or membership. */
+  poolConfigured?: boolean;
   images?: string[];
   createdAt: string,
   updatedAt: string,

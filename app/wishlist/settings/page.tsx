@@ -16,7 +16,9 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { useApiGetMyProfile, useApiUpdateMe } from '@/api/user'
+import { useSecuritySettings } from '@/api/auth'
 import { useToast } from '@/hooks/use-toast'
+import { SecuritySettings } from '@/components/Auth/security-settings'
 
 const schema = z.object({
   displayName: z.string().max(100, 'Не более 100 символов'),
@@ -25,6 +27,7 @@ type FormData = z.infer<typeof schema>
 
 export default function Page() {
   const { data, isLoading } = useApiGetMyProfile()
+  const { data: security } = useSecuritySettings()
   const { mutate, isPending } = useApiUpdateMe()
   const { toast } = useToast()
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null)
@@ -52,12 +55,13 @@ export default function Page() {
   }
 
   const handleSubmit = (data: FormData) => {
+    if (!user) return
     const fd = new FormData()
     fd.append('display_name', data.displayName)
     if (avatarFile) {
       fd.append('avatar', avatarFile)
     }
-    mutate(fd, {
+    mutate({ data: fd, userId: user.id }, {
       onSuccess: () => {
         toast({ title: 'Профиль обновлён' })
         setAvatarFile(null)
@@ -119,20 +123,20 @@ export default function Page() {
             )}
           />
 
-          {/* Username (read-only) */}
-          <div className="space-y-1.5">
+          {security?.legacyLogin && security.userId === user?.id && <div className="space-y-1.5">
             <p className="text-body-sm font-medium">Логин</p>
             <p className="text-body-sm text-muted-foreground bg-muted rounded-control-lg px-3 py-2">
-              {user?.username}
+              {security.legacyLogin}
             </p>
-          </div>
+          </div>}
 
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isPending || !user}>
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Сохранить
           </Button>
         </form>
       </Form>
+      <div className="mt-10"><SecuritySettings /></div>
     </div>
   )
 }

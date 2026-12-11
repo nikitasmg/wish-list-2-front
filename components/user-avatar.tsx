@@ -21,6 +21,8 @@ import { User } from '@/shared/types'
 import { UserRound } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
+import { toast } from '@/hooks/use-toast'
+import { authError } from '@/shared/auth-validation'
 
 type Props = {
   user: User
@@ -37,16 +39,17 @@ type Props = {
 
 export const UserAvatar = ({ user, origin, contentClassName, menuStart }: Props) => {
   const [ isConfirmModalOpen, setIsConfirmModalOpen ] = React.useState(false)
-  const { mutate: logoutMutate } = useApiLogout()
+  const { mutate: logoutMutate, isPending: loggingOut } = useApiLogout()
   const navigation = useRouter()
   const go = (path: string) => {
     if (origin) window.location.assign(`${origin}${path}`)
     else navigation.push(path)
   }
   const logout = () => {
-    if (origin) { logoutMutate(undefined, { onSettled: () => window.location.reload() }); return }
-    logoutMutate()
-    window.location.replace('/login')
+    logoutMutate(undefined, {
+      onSuccess: () => origin ? window.location.reload() : window.location.replace('/login'),
+      onError: error => toast({ title: 'Не удалось выйти', description: authError(error), variant: 'destructive' }),
+    })
   }
 
   return (
@@ -84,7 +87,7 @@ export const UserAvatar = ({ user, origin, contentClassName, menuStart }: Props)
           <AlertDialogTitle>Вы уверены, что хотите выйти?</AlertDialogTitle>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={logout}>Выйти</AlertDialogCancel>
+          <AlertDialogCancel onClick={logout} disabled={loggingOut}>Выйти</AlertDialogCancel>
           <AlertDialogAction>Отмена</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

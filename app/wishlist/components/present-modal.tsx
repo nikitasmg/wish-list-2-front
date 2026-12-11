@@ -1,5 +1,7 @@
 'use client'
 
+import { PoolConfig } from '@/components/Gifts/pool-config'
+
 import { useApiCreatePresent, useApiEditPresent } from '@/api/present'
 import { ImageUpload, ImageUploadValue } from '@/components/image-upload'
 import { Button } from '@/components/ui/button'
@@ -169,6 +171,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
           <DialogTitle>{isEdit ? 'Редактировать подарок' : 'Новый подарок'}</DialogTitle>
         </DialogHeader>
 
+        {isEdit && present ? <PoolConfig key={present.id} presentId={present.id} /> : <p className="text-body-sm text-muted-foreground">После добавления откройте редактирование подарка, чтобы разрешить складчину и задать цель.</p>}
         {/* Форма */}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -203,7 +206,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
             />
             {presentType === 'group' && (
               <p className="text-body-sm text-muted-foreground">
-                Несколько человек смогут отметить, что хотят подарить.
+                Для настоящего сбора сохраните подарок и включите складчину в его настройках.
               </p>
             )}
 

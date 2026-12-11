@@ -41,7 +41,7 @@ export function resolveSantaRoute(host: string, pathname: string, santaOrigin: s
 }
 
 export function needsLogin(pathname: string): boolean {
-  return pathname.startsWith('/wishlist') || pathname === '/santa/rooms' || pathname.startsWith('/santa/rooms/')
+  return /^\/wishlist(?:\/|$)/.test(pathname) || /^\/santa\/rooms(?:\/|$)/.test(pathname)
 }
 
 /** Адрес возврата после входа — только свой: иначе ссылка на вход стала бы открытым редиректом. */
@@ -72,6 +72,17 @@ export function safeNext(raw: string | null | undefined, allowedOrigins: string[
   }
 }
 
-export function loginUrl(returnTo: string, mainOrigin: string = MAIN_ORIGIN): string {
-  return `${mainOrigin}/login?next=${encodeURIComponent(returnTo)}`
+export function loginUrl(returnTo: string, mainOrigin: string = MAIN_ORIGIN, santaOrigin: string = SANTA_ORIGIN): string {
+  return `${mainOrigin}/login?next=${encodeURIComponent(safeAuthNext(returnTo, [mainOrigin, santaOrigin].filter(Boolean)) || '/wishlist')}`
+}
+
+/** Допустимы только путь и известные безопасные параметры. */
+export function safeAuthNext(raw: string | null | undefined, allowedOrigins: string[]): string | null {
+  const safe = safeNext(raw, allowedOrigins)
+  if (!safe) return null
+  const url = new URL(safe, allowedOrigins[0] || MAIN_ORIGIN)
+  const templates = url.searchParams.getAll('template')
+  const template = url.pathname === '/wishlist/create' && templates.length === 1 && /^[a-zA-Z0-9_-]{1,80}$/.test(templates[0])
+    ? `?template=${encodeURIComponent(templates[0])}` : ''
+  return `${safe.startsWith('/') ? '' : url.origin}${url.pathname}${template}`
 }

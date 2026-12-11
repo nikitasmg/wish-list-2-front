@@ -19,7 +19,7 @@ export function LoginForm({
     <div className={cn('flex flex-col gap-6', className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-title-sm">С возращением!</CardTitle>
+          <CardTitle className="text-title-sm">С возвращением!</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-6">
@@ -29,10 +29,13 @@ export function LoginForm({
             <div
               className="relative text-center text-body-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
                 <span className="relative z-10 bg-background px-2 text-muted-foreground">
-                  Или укажите ваш логин и пароль
+                  Или войдите с паролем
                 </span>
             </div>
             <AuthForm isLogin />
+            <Link href="/resend-confirmation" className="text-center text-body-sm underline underline-offset-4">
+              Не пришло письмо подтверждения?
+            </Link>
             <div className="text-center text-body-sm">
               Еще нет аккаунта?{' '}
               <Link href={'/registration'} className="underline underline-offset-4">
