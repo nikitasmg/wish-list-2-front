@@ -1,6 +1,9 @@
 'use client'
 
 import { PoolConfig } from '@/components/Gifts/pool-config'
+import { giftAmount } from '@/shared/gift-pool'
+import { authError } from '@/shared/auth-validation'
+import { Switch } from '@/components/ui/switch'
 
 import { useApiCreatePresent, useApiEditPresent } from '@/api/present'
 import { ImageUpload, ImageUploadValue } from '@/components/image-upload'
@@ -58,6 +61,12 @@ const FormSchema = z.object({
   images: z.array(z.string()).optional(),
   links: z.array(z.string()).max(MAX_PRESENT_LINKS, { message: `Не больше ${MAX_PRESENT_LINKS} ссылок` }).optional(),
   isMain: z.boolean().optional(),
+  poolEnabled: z.boolean(),
+  poolTarget: z.string(),
+}).superRefine((data, ctx) => {
+  if (data.poolEnabled && !giftAmount(data.poolTarget)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['poolTarget'], message: 'Укажите цель от 0,01 до 100 000 000 ₽' })
+  }
 })
 
 type FormValues = z.infer<typeof FormSchema>
@@ -69,6 +78,7 @@ type FormValues = z.infer<typeof FormSchema>
 const snapshot = (v: Partial<FormValues>, withType: boolean) => JSON.stringify([
   v.title ?? '', v.description ?? '', v.link ?? '', v.price ?? '', v.coverUrl ?? '',
   withType ? v.type : '', v.images ?? [], v.links ?? [], Boolean(v.isMain),
+  Boolean(v.poolEnabled), v.poolTarget ?? '',
 ])
 
 type Props = {
@@ -84,8 +94,8 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
   const isEdit = !!present
   const queryClient = useQueryClient()
 
-  const { mutate: createMutate, isPending: createPending } = useApiCreatePresent(wishlistId)
-  const { mutate: editMutate, isPending: editPending } = useApiEditPresent(wishlistId)
+  const { mutateAsync: createMutate, isPending: createPending } = useApiCreatePresent(wishlistId)
+  const { mutateAsync: editMutate, isPending: editPending } = useApiEditPresent(wishlistId)
   const isPending = createPending || editPending
 
   const [isImageUploading, setIsImageUploading] = React.useState(false)
@@ -104,6 +114,8 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
       images: present?.images ?? [],
       links: present?.links ?? [],
       isMain: present?.isMain ?? false,
+      poolEnabled: false,
+      poolTarget: '',
     },
   })
 
@@ -123,6 +135,8 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
         images: present?.images ?? [],
         links: present?.links ?? [],
         isMain: present?.isMain ?? false,
+        poolEnabled: false,
+        poolTarget: '',
       })
       initial.current = snapshot(form.getValues(), Boolean(present))
     }
@@ -140,6 +154,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
   }
 
   async function onSubmit(data: FormValues) {
+    form.clearErrors('root')
     const formData = new FormData()
     formData.append('title', data.title)
     if (data.description) formData.append('description', data.description)
@@ -153,12 +168,18 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
       formData.append('links', JSON.stringify((data.links ?? []).filter(Boolean)))
     }
 
-    if (isEdit && present) {
-      editMutate({ data: formData, id: present.id }, { onSuccess })
-    } else {
-      createMutate(formData, {
-        onSuccess: res => { onSuccess(); onCreated?.(res.data) },
-      })
+    try {
+      if (isEdit && present) {
+        await editMutate({ data: formData, id: present.id })
+        onSuccess()
+      } else {
+        if (data.poolEnabled) formData.append('pool_target', String(giftAmount(data.poolTarget)))
+        const res = await createMutate(formData)
+        onSuccess()
+        onCreated?.(res.data)
+      }
+    } catch (error) {
+      form.setError('root', { message: authError(error) })
     }
   }
 
@@ -171,7 +192,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
           <DialogTitle>{isEdit ? 'Редактировать подарок' : 'Новый подарок'}</DialogTitle>
         </DialogHeader>
 
-        {isEdit && present ? <PoolConfig key={present.id} presentId={present.id} /> : <p className="text-body-sm text-muted-foreground">После добавления откройте редактирование подарка, чтобы разрешить складчину и задать цель.</p>}
+        {isEdit && present && <PoolConfig key={present.id} presentId={present.id} />}
         {/* Форма */}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -187,7 +208,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
                         ['single', 'Обычный'],
                         ['group', 'Групповой'],
                         ['multi', 'Набор'],
-                      ] as const).map(([val, label]) => (
+                      ] as const).filter(([val]) => val !== 'group' || present?.type === 'group').map(([val, label]) => (
                         <Button
                           key={val}
                           type="button"
@@ -204,11 +225,19 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
                 </FormItem>
               )}
             />
-            {presentType === 'group' && (
-              <p className="text-body-sm text-muted-foreground">
-                Для настоящего сбора сохраните подарок и включите складчину в его настройках.
-              </p>
-            )}
+
+            {!isEdit && <section className="space-y-3 rounded-card border bg-muted/30 p-4" aria-label="Доступность складчины">
+              <FormField control={form.control} name="poolEnabled" render={({ field }) => (
+                <FormItem className="flex items-center justify-between gap-3 space-y-0">
+                  <FormLabel className="font-semibold">Можно подарить в складчину</FormLabel>
+                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+              <p className="text-body-sm text-muted-foreground">Друзья смогут объединиться ради большого подарка. Кто участвует и сколько собрали — останется для вас сюрпризом.</p>
+              {form.watch('poolEnabled') && <FormField control={form.control} name="poolTarget" render={({ field }) => (
+                <FormItem><FormLabel>Цель складчины, ₽</FormLabel><FormControl><Input inputMode="decimal" placeholder="Например, 15000" {...field} /></FormControl><FormMessage /></FormItem>
+              )} />}
+            </section>}
 
             {presentType !== 'multi' && (
               <FormField
@@ -382,6 +411,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
               </span>
             </button>
 
+            {form.formState.errors.root?.message && <p role="alert" className="text-body-sm text-destructive">{form.formState.errors.root.message}</p>}
             <div className="flex gap-2 pt-1">
               <Button
                 type="button"

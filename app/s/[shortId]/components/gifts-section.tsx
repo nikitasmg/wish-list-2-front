@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { PoolEntry } from '@/components/Gifts/pool-entry'
 import { CardCover } from '@/components/card-cover'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -67,7 +67,9 @@ export function GiftsSection({ wishlist, presents, owner = false, preview = fals
       {block.caption && block.title && <p className="text-body-sm font-semibold text-primary">{block.caption}</p>}
       <h2 className="heading text-title-lg font-extrabold text-primary md:text-display-md md:leading-none">{block.title || block.caption || 'Вишлист'}</h2>
       <p className="text-muted-foreground">
-        {presents.length} {pluralRu(presents.length, ['подарок', 'подарка', 'подарков'])} · бронь без регистрации. Можно забронировать анонимно.
+        {presents.length} {pluralRu(presents.length, ['подарок', 'подарка', 'подарков'])} · {presents.some(p => p.poolConfigured)
+          ? presents.every(p => p.poolConfigured) ? 'Для участия в складчине нужен аккаунт.' : 'Индивидуальная бронь без регистрации, участие в складчине — с аккаунтом.'
+          : 'бронь без регистрации. Можно забронировать анонимно.'}
       </p>
     </header>}
 
@@ -202,7 +204,7 @@ function GiftTile({ present, ...context }: Context & { present: Present }) {
  * подаренный — «Уже подарено». Владелец видит только факт брони.
  */
 function GiftAction(props: { present: Present; reservation: ReturnType<typeof useReservation>; context: Context; compact?: boolean }) {
- return <div className="space-y-2"><GiftActionInner {...props} />{!props.context.owner && !props.context.hidden && !props.context.isExample && props.present.poolConfigured && !props.present.gifted && <Link className="block text-center text-body-sm underline" href={`/gifts/${props.present.id}`}>Подарить в складчину</Link>}</div>
+ return <div className="space-y-2"><GiftActionInner {...props} />{!props.context.owner && !props.context.hidden && !props.context.isExample && props.present.poolConfigured && !props.present.gifted && <PoolEntry id={props.present.id} />}</div>
 }
 function GiftActionInner({ present, reservation, context, compact }: {
   present: Present

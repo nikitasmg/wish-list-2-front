@@ -34,7 +34,10 @@ export const useApiCreatePresent = (wishlistId: string) => {
   const queryClient = useQueryClient()
   return useMutation<{ data: Present }, AxiosError, FormData>({
     mutationFn: async data => {
-      return api.post(`wishlists/${wishlistId}/presents`, data, {
+      // Older backends must fail with 404, never silently create an ordinary
+      // gift when they do not understand the pool configuration yet.
+      const suffix = data.has('pool_target') ? '/with-pool' : ''
+      return api.post(`wishlists/${wishlistId}/presents${suffix}`, data, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },

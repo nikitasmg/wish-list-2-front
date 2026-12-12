@@ -9,9 +9,11 @@ import { authError } from '@/shared/auth-validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { User } from '@/shared/types'
+import type { SecuritySettings } from '@/shared/auth-types'
 
 export function PoolRoom({ id }: { id: string }) {
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<{ user: User }>('auth/me'), retry: false })
+  const security = useQuery({ queryKey: ['security'], queryFn: () => api.get<SecuritySettings>('users/me/security'), enabled: !!me.data, retry: false })
   const room = useQuery({ queryKey: ['gift-room', id, me.data?.user.id], queryFn: () => giftRequests.room(id), enabled: !!me.data, retry: false, gcTime: 0, staleTime: 0, refetchInterval: 15000 })
   const [amount, setAmount] = useState('')
   const [chat, setChat] = useState('')
@@ -29,6 +31,10 @@ export function PoolRoom({ id }: { id: string }) {
   const self = g?.members.find(m => m.userId === user)
   const open = g?.status === 'open'
   return <div className="space-y-5">
+    {security.data?.registrationPending && <div role="status" className="space-y-2 rounded-card border bg-muted/30 p-4">
+      <p>Аккаунт создан. Подтвердите почту по ссылке из письма и задайте пароль, чтобы сохранить доступ к этому подарку. Адрес подарка сохранён в письме.</p>
+      <Link className="text-body-sm underline" href="/resend-confirmation">Не пришло письмо?</Link>
+    </div>}
     <p>Переводите деньги вне сервиса по договорённости с организатором. Здесь учитываются обещания и подтверждённые им переводы.</p>
     {mutation.error && <p role="alert" className="text-destructive">{authError(mutation.error)}</p>}
     {message && <p role="status">{message}</p>}

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useApiLogin, useApiRegister } from '@/api/auth'
 import { peekNext, takeNext } from '@/shared/auth-next'
+import { giftReturnPath } from '@/shared/gift-navigation'
 import { authError, NEW_PASSWORD_HINT, newPasswordError, normalizeEmail } from '@/shared/auth-validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,7 +45,11 @@ export function AuthForm(props: Props) {
       const email = normalizeEmail(data.identifier)
       const next = peekNext()
       registration.mutate({ displayName: data.displayName.trim(), email, password: data.password, next: next ?? undefined }, {
-        onSuccess: () => props.onRegistered({ email, next }),
+        onSuccess: () => {
+          const gift = giftReturnPath(next)
+          if (gift) window.location.replace(gift)
+          else props.onRegistered({ email, next })
+        },
       })
     }
   }
