@@ -1,16 +1,10 @@
-import { Footer } from '@/components/footer'
-import { Header } from '@/components/header'
-import { JsonLd } from '@/components/json-ld'
-import { Container, EXAMPLE, Eyebrow, PrimaryLink, SecondaryLink } from '@/app/(landing)/components/landing-ui'
-import { CtaSection } from '@/app/(landing)/components/cta-section'
-import {
-  BlockPanelMock, BlocksMock, CheckItem, GiftFormMock, ResponsesMock, ShareMock, TemplatePickerMock,
-} from '@/app/how-it-works/components/step-mocks'
-import { cn } from '@/lib/utils'
-import { ArrowRight, CalendarDays, Check, ChevronDown, Gift, Monitor } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import * as React from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { JsonLd } from '@/components/json-ld'
+import { FaqSection, Landing } from '@/app/(landing)/components/landing-ui'
+import { HeroSection } from '@/app/(landing)/components/hero-section'
+import styles from '@/app/(landing)/components/landing.module.css'
 
 export const metadata: Metadata = {
   title: 'Как это работает — от шаблона до ссылки за один вечер',
@@ -26,241 +20,86 @@ export const metadata: Metadata = {
   },
 }
 
-type Step = {
-  id: string
-  title: string
-  short: string
-  time: string
-  meta: string
-  lead: string
-  points: string[]
-  mock: React.ReactNode
-  note?: React.ReactNode
-}
-
-const STEPS: Step[] = [
+const steps = [
   {
-    id: 's1', short: 'Выберите шаблон', time: '1 мин', meta: 'около минуты',
-    title: 'Выберите шаблон под повод',
-    lead: 'Восемь готовых страниц: детский и взрослый день рождения, свадьба, юбилей, гендер-пати, вечеринка. В каждой уже есть блоки, тексты-подсказки и цветовая схема.',
-    points: ['Впишите, для кого праздник, и дату — шаблон подставит их сам', 'На компьютере можно начать и с чистого листа'],
-    mock: <TemplatePickerMock />,
+    id: 's1', short: 'Шаблон',
+    title: 'Выберите шаблон под свой повод',
+    text: 'Откройте шаблоны и выберите оформление для дня рождения, свадьбы или вечеринки. Укажите имя и дату праздника. На компьютере можно начать и с пустой страницы.',
   },
   {
-    id: 's2', short: 'Впишите своё', time: '3 мин', meta: 'пара минут',
-    title: 'Впишите своё — страница рядом',
-    lead: 'Выделите блок — справа откроются его поля: заголовок, пункты программы, адрес, дата. Страница рядом сразу показывает, как это увидят гости.',
-    points: ['Всё сохраняется само, любую правку отменит Ctrl + Z', 'Лишний блок можно скрыть — он не пропадёт'],
-    mock: <BlockPanelMock />,
+    id: 's2', short: 'Текст и фото',
+    title: 'Добавьте фото и пару слов от себя',
+    text: 'Выберите блок с обложкой, загрузите любимое фото и напишите приветствие. Если собираете гостей, добавьте время и адрес встречи. Изменения сохраняются автоматически.',
   },
   {
-    id: 's3', short: 'Соберите из блоков', time: 'по желанию', meta: 'по желанию',
-    title: 'Добавьте блоки и соберите ряды',
-    lead: 'Наведите между блоками — появится «+». Программа, дресс-код, голосование, плейлист — 14 видов. Тяните блок к краю соседа, и они встанут в один ряд.',
-    points: ['Шрифт заголовков, узор фона и схема — в «Оформлении»', 'Любой блок можно спрятать до даты праздника'],
-    note: (
-      <p className="flex items-start gap-2.5 self-start rounded-control-lg border border-tone-violet/35 bg-tone-violet/10 px-3.5 py-2.5 text-body-sm text-tone-violet">
-        <Monitor size={16} className="mt-0.5 shrink-0" aria-hidden />
-        Конструктор — на компьютере. С телефона правятся тексты, порядок блоков, тема и подарки
-      </p>
-    ),
-    // На телефоне конструктор не открывается — и показывать его там незачем.
-    mock: <div className="hidden md:block"><BlocksMock /></div>,
+    id: 's3', short: 'Оформление',
+    title: 'Соберите страницу по-своему',
+    text: 'На компьютере откройте конструктор. Нажмите «+» между блоками, чтобы добавить программу или дресс-код. Перетащите блок к краю соседнего, чтобы поставить их рядом. В «Оформлении» выберите фон, цвета и шрифты.',
   },
   {
-    id: 's4', short: 'Добавьте подарки', time: '10 мин', meta: 'минут десять',
-    title: 'Добавьте подарки — и одну главную мечту',
-    lead: 'Название, цена, ссылка на магазин и фото. Главную мечту гости увидят первой и крупнее остальных.',
-    points: ['Фото — перетаскиванием или вставкой из буфера', 'Порядок подарков меняется перетаскиванием', 'Отметьте «Уже подарено» — гости это увидят'],
-    mock: <GiftFormMock />,
+    id: 's4', short: 'Подарки',
+    title: 'Расскажите, о чём мечтаете',
+    text: 'Для каждого подарка достаточно названия. Если важны детали, укажите размер, цвет, цену и ссылку на магазин. Отметьте главную мечту, чтобы друзья увидели её первой.',
   },
   {
-    id: 's5', short: 'Отправьте ссылку', time: '10 сек', meta: 'десять секунд',
-    title: 'Отправьте одну ссылку',
-    lead: 'В чат класса, семейную группу или лично. Гостям ничего не нужно устанавливать и регистрироваться — страница просто открывается.',
-    points: ['Короткая ссылка, на телефоне — «Поделиться» в любой мессенджер', 'Перед отправкой посмотрите страницу глазами гостя'],
-    mock: <ShareMock />,
+    id: 's5', short: 'Ссылка',
+    title: 'Отправьте ссылку близким',
+    text: 'Посмотрите, как страница выглядит для гостя. Скопируйте ссылку в семейный чат или отправьте каждому лично. Если захотите что-то поменять, новую ссылку отправлять не придётся.',
   },
   {
-    id: 's6', short: 'Следите за ответами', time: 'до праздника', meta: 'до самого праздника',
-    title: 'Следите за ответами, а не за подарками',
-    lead: 'Кто придёт, с кем и сколько будет детей — видно сразу. А подарки вы увидите только как «занято»: кто что дарит, узнаете на празднике.',
-    points: ['Срок ответа — гости увидят, до какого числа решить', 'Страницу можно править и после отправки — ссылка не меняется'],
-    mock: <ResponsesMock />,
+    id: 's6', short: 'Ответы гостей',
+    title: 'Узнайте, кто придёт',
+    text: 'Если добавили приглашение, откройте ответы гостей. Там видно, кто планирует прийти, с кем и сколько будет детей. Можно заранее установить срок для ответа, чтобы успеть забронировать столик.',
   },
-]
-
-const FAQ = [
-  { q: 'Это правда бесплатно?', a: 'Да. Шаблоны, конструктор, вишлист, ответы гостей — всё бесплатно, без пробного периода и ограничений по числу гостей.' },
-  { q: 'Гостям нужно регистрироваться?', a: 'Нет. Гость открывает ссылку, отвечает на приглашение и бронирует подарок — без аккаунта и приложения. Имя он пишет сам или бронирует анонимно.' },
-  { q: 'Я узнаю, кто что дарит?', a: 'Нет — в этом и смысл. Вы видите только, что подарок занят. Гости видят имя того, кто дарит, чтобы не купить то же самое.' },
-  { q: 'Можно собрать страницу с телефона?', a: 'С телефона можно создать страницу из шаблона, поправить тексты, порядок блоков, тему и подарки. Конструктор с рядами и новыми блоками открывается на компьютере.' },
-  { q: 'Как спрятать блок до праздника?', a: 'У любого блока есть настройка «Секрет до даты»: до праздника гости увидят замок с таймером, а в нужный день блок откроется сам.' },
-  { q: 'Можно поменять страницу после отправки?', a: 'Да, правьте сколько угодно: ссылка остаётся той же, гости сразу увидят новую версию. Брони и ответы сохранятся.' },
 ]
 
 export default function HowItWorks() {
   return (
-    <div className="min-h-screen bg-background font-manrope text-foreground">
+    <Landing>
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@type': 'HowTo',
         name: 'Как собрать страницу праздника с вишлистом',
         description: 'Шесть шагов от шаблона до ссылки на Просто намекни',
-        step: STEPS.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.lead })),
+        step: steps.map(({ id, title, text }, index) => ({
+          '@type': 'HowToStep',
+          position: index + 1,
+          name: title,
+          text,
+          url: `https://prosto-namekni.ru/how-it-works#${id}`,
+        })),
       }} />
-      <JsonLd data={{
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: FAQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-      }} />
-      <Header />
-      <main>
-        <Hero />
-        {STEPS.map((step, i) => <StepSection key={step.id} step={step} index={i} />)}
-        <GuestsSection />
-        <FaqSection />
-        <CtaSection title={<>Начните с шаблона —<br />остальное по ходу</>} />
-      </main>
-      <Footer />
-    </div>
-  )
-}
-
-function Hero() {
-  return (
-    <section className="relative overflow-hidden bg-[radial-gradient(hsl(var(--primary)/0.14)_1.4px,transparent_2px)] [background-size:46px_46px]">
-      <div className="pointer-events-none absolute -left-52 top-10 h-[640px] w-[640px] rounded-full bg-glow-cyan" aria-hidden />
-      <div className="pointer-events-none absolute -right-32 -top-10 h-[700px] w-[700px] rounded-full bg-glow-violet" aria-hidden />
-      <Container className="relative grid items-center gap-10 pb-16 pt-8 md:pb-24 md:pt-16 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:gap-18">
-        <div className="flex flex-col gap-6 md:gap-7">
-          <span className="inline-flex h-8 items-center gap-2 self-start rounded-full border px-3 text-caption font-semibold text-foreground/80 md:text-label">
-            <span className="h-2 w-2 rounded-full bg-primary" />
-            Как это работает
-          </span>
-          <h1 className="font-unbounded text-title-lg font-extrabold md:text-display-md">
-            От шаблона до ссылки <span className="text-primary">за&nbsp;один вечер</span>
-          </h1>
-          <p className="text-lead leading-relaxed text-muted-foreground md:text-body-lg">
-            Шесть шагов — и у праздника есть своя страница: программа, место, ответ гостя и вишлист, где подарки не повторяются.
-          </p>
-          <div className="hidden flex-col gap-3 sm:flex sm:flex-row">
-            <PrimaryLink href="/wishlist/create">Собрать страницу<ArrowRight size={18} aria-hidden /></PrimaryLink>
-            <SecondaryLink href="/wishlist-for">Смотреть шаблоны</SecondaryLink>
-          </div>
-        </div>
-
-        <nav aria-label="Шаги" className="flex flex-col gap-1 rounded-sheet border bg-card p-2 shadow-overlay dark:shadow-overlay md:p-6">
-          <div className="hidden items-center justify-between px-2.5 pb-3.5 text-label font-bold md:flex">
-            <span className="text-muted-foreground">Весь путь</span><span className="text-primary">≈ 15 минут</span>
-          </div>
-          {STEPS.map((s, i) => (
-            <a key={s.id} href={`#${s.id}`} className="group flex items-center gap-3.5 rounded-control-lg px-2.5 py-2.5 transition-colors hover:bg-muted md:py-3">
-              <span className="w-[30px] font-unbounded text-label font-extrabold text-muted-foreground group-hover:text-primary md:w-[34px] md:text-body">{String(i + 1).padStart(2, '0')}</span>
-              <span className="flex-1 text-body font-bold md:text-lead">{s.short}</span>
-              <span className="text-caption text-muted-foreground md:text-label">{s.time}</span>
-            </a>
+      <HeroSection guide />
+      <div className={`${styles.guide} ${styles.wrap}`}>
+        <nav className={styles.stepNav} aria-label="Шаги">
+          {steps.map(({ id, short }, index) => (
+            <a key={id} href={`#${id}`}><span>{index + 1}</span> {short}</a>
           ))}
         </nav>
-        <PrimaryLink href="/wishlist/create" className="sm:hidden">Собрать страницу<ArrowRight size={18} aria-hidden /></PrimaryLink>
-      </Container>
-    </section>
-  )
-}
-
-function StepSection({ step, index }: { step: Step; index: number }) {
-  // Текст и мокап чередуются по сторонам; на телефоне текст всегда сверху.
-  const flip = index % 2 === 1
-  return (
-    <section id={step.id} className={cn('scroll-mt-20 py-14 md:py-24', index % 2 === 0 && 'border-y bg-muted/30')}>
-      <Container className={cn('grid items-center gap-8 lg:gap-18', flip ? 'lg:grid-cols-[minmax(0,1fr)_460px]' : 'lg:grid-cols-[460px_minmax(0,1fr)]')}>
-        <div className={cn('flex flex-col gap-4 md:gap-5', flip && 'lg:order-2')}>
-          <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-4">
-            <span className="bg-gradient-to-r from-brand-sky to-brand-violet bg-clip-text font-unbounded text-display-sm font-extrabold text-transparent md:text-display-md">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <span className="text-caption font-bold text-muted-foreground md:text-label"><b className="text-primary">Шаг {index + 1}</b> · {step.meta}</span>
-          </div>
-          <h2 className="font-unbounded text-title font-extrabold md:text-display-sm">{step.title}</h2>
-          <p className="text-body leading-relaxed text-muted-foreground md:text-lead">{step.lead}</p>
-          <ul className="flex flex-col gap-3">{step.points.map(p => <CheckItem key={p}>{p}</CheckItem>)}</ul>
-          {step.note}
-        </div>
-        <div className={cn('min-w-0', flip && 'lg:order-1')}>{step.mock}</div>
-      </Container>
-    </section>
-  )
-}
-
-const GUEST_CARDS = [
-  {
-    icon: Check, tone: 'bg-tone-cyan/15 text-tone-cyan',
-    title: 'Отвечает на приглашение', text: 'Придёт ли, с кем, сколько детей, что из меню. Свои вопросы тоже можно задать.',
-    demo: <div className="grid grid-cols-2 gap-2 text-label"><span className="flex h-control items-center justify-center rounded-control bg-primary font-bold text-primary-foreground">Придём</span><span className="flex h-control items-center justify-center rounded-control border">Не сможем</span></div>,
-  },
-  {
-    icon: Gift, tone: 'bg-tone-violet/15 text-tone-violet',
-    title: 'Бронирует подарок', text: 'Подписывается как хочет или анонимно. Другие гости видят «Дарит Аня» — и не купят то же самое.',
-    demo: <span className="flex h-control items-center justify-center gap-1.5 rounded-control border border-primary text-label font-bold text-primary"><Check size={14} />Вы дарите · отменить</span>,
-  },
-  {
-    icon: CalendarDays, tone: 'bg-tone-pink/15 text-tone-pink',
-    title: 'Не забывает про дату', text: 'Добавляет праздник в календарь одним нажатием и строит маршрут до места.',
-    demo: <div className="grid grid-cols-2 gap-2 text-label"><span className="flex h-control items-center justify-center rounded-control border">В календарь</span><span className="flex h-control items-center justify-center rounded-control border">Маршрут</span></div>,
-  },
-]
-
-function GuestsSection() {
-  return (
-    <section className="border-y bg-muted/30 py-16 md:py-24">
-      <Container className="space-y-8 md:space-y-10">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-10">
-          <div className="space-y-4">
-            <Eyebrow>А что у гостей</Eyebrow>
-            <h2 className="font-unbounded text-title font-extrabold md:text-display-sm">Гостю — три нажатия</h2>
-          </div>
-          <p className="max-w-[440px] text-body leading-relaxed text-muted-foreground md:text-lead">Открыл ссылку, ответил на приглашение, забронировал подарок. Без аккаунта, пароля и приложения.</p>
-        </div>
-        <div className="grid gap-3 md:grid-cols-3 md:gap-5">
-          {GUEST_CARDS.map(({ icon: Icon, tone, title, text, demo }) => (
-            <article key={title} className="flex gap-3 rounded-card border bg-card p-4 md:flex-col md:gap-3.5 md:p-6">
-              <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-control md:h-11 md:w-11 md:rounded-control-lg', tone)}><Icon size={20} aria-hidden /></span>
-              <div className="flex flex-1 flex-col gap-1 md:gap-3.5">
-                <h3 className="text-body font-extrabold md:text-title-xs">{title}</h3>
-                <p className="text-label leading-relaxed text-muted-foreground md:text-body">{text}</p>
-                <div className={`hidden md:block ${EXAMPLE}`} aria-hidden>{demo}</div>
+        <ol className={styles.instructions}>
+          {steps.map(({ id, title, text }, index) => (
+            <li key={id} id={id}>
+              <span aria-hidden>{index + 1}</span>
+              <div>
+                <h2>{title}</h2>
+                <p>{text}</p>
+                {id === 's1' && (
+                  <Link className={styles.more} href="/wishlist-for">Посмотреть шаблоны <ArrowUpRight aria-hidden /></Link>
+                )}
               </div>
-            </article>
+            </li>
           ))}
+        </ol>
+      </div>
+      <section className={`${styles.invite} ${styles.wrap}`}>
+        <span className={`${styles.charm} ${styles.envelope}`} aria-hidden />
+        <div className={styles.inviteCopy}>
+          <h2>А что увидят гости?</h2>
+          <p>По вашей ссылке друзья смогут ответить на&nbsp;приглашение, добавить дату в&nbsp;календарь и&nbsp;открыть маршрут на&nbsp;карте.</p>
+          <p>Как только кто-то забронирует подарок, остальные увидят, что он уже занят. Так друзья не&nbsp;повторятся, а&nbsp;вы сможете сохранить интригу до&nbsp;праздника.</p>
         </div>
-      </Container>
-    </section>
-  )
-}
-
-function FaqSection() {
-  return (
-    <section className="py-16 md:py-28">
-      <Container className="grid gap-8 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-20">
-        <div className="flex flex-col gap-4">
-          <Eyebrow>Вопросы</Eyebrow>
-          <h2 className="font-unbounded text-title font-extrabold md:text-display-sm">Частые вопросы</h2>
-          <p className="text-body leading-relaxed text-muted-foreground md:text-lead">
-            Не нашли ответ — загляните в <Link href="/blog" className="font-semibold text-primary hover:underline">блог</Link>, там разбираем праздники по шагам.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2.5">
-          {FAQ.map((f, i) => (
-            <details key={f.q} open={i === 0} className="group rounded-card border border-transparent border-b-border open:border-border open:bg-card">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 text-body font-bold md:min-h-16 md:px-5 md:text-title-xs [&::-webkit-details-marker]:hidden">
-                {f.q}
-                <ChevronDown size={18} className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-              </summary>
-              <p className="px-4 pb-4 text-body-sm leading-relaxed text-muted-foreground md:px-5 md:pb-5 md:text-body">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </Container>
-    </section>
+      </section>
+      <FaqSection guide />
+    </Landing>
   )
 }

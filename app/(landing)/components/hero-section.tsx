@@ -1,89 +1,90 @@
-import { ArrowRight, Check, Eye, Lock, Star } from 'lucide-react'
-import * as React from 'react'
-import { Container, EXAMPLE, ExampleBadge, MiniCard, MiniLabel, MiniTitle, Pill, PrimaryLink, SecondaryLink } from './landing-ui'
+import { ArrowDown, ArrowUpRight, Check } from 'lucide-react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { CreateLink } from './cta-section'
+import styles from './landing.module.css'
 
-/**
- * Первый экран: обещание и живая страница праздника рядом. Плашки вокруг
- * превью — то, чего раньше не было: ответы гостей, главная мечта, тайна брони
- * и дресс-код с названиями цветов.
- */
-export function HeroSection() {
+function Headphones() {
   return (
-    <section className="relative overflow-hidden bg-[radial-gradient(hsl(var(--primary)/0.14)_1.4px,transparent_2px)] [background-size:40px_40px]">
-      <div className="pointer-events-none absolute -left-52 top-20 h-[700px] w-[700px] rounded-full bg-glow-cyan" aria-hidden />
-      <div className="pointer-events-none absolute -right-32 top-0 h-[760px] w-[760px] rounded-full bg-glow-violet" aria-hidden />
+    <div className={styles.art} aria-hidden>
+      <Image
+        src="/landing/headphones.webp"
+        alt=""
+        width={1254}
+        height={1254}
+        sizes="(max-width: 560px) 85vw, (max-width: 850px) 460px, (max-width: 1440px) 44vw, 615px"
+        preload
+      />
+      <svg className={styles.shine} viewBox="0 0 640 640" fill="none" stroke="currentColor" strokeWidth="5.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <g transform="translate(20 60) rotate(-12 35 45)">
+          <path d="M22 78Q24 47 21 15L77 4Q81 38 79 66" />
+          <path fill="currentColor" strokeWidth="2" d="M22 75C18 62-6 71-4 82S23 91 22 75ZM79 63C75 50 51 59 53 70S80 79 79 63Z" />
+        </g>
+        <path d="M514 51L526 21M541 67Q566 41 570 40M556 91L589 81" />
+        <path strokeWidth="4.3" d="M558 238Q582 237 584 205Q587 237 609 237Q585 241 583 270Q580 240 558 238Z" />
+      </svg>
+    </div>
+  )
+}
 
-      <Container className="relative grid items-center gap-12 pb-16 pt-8 md:pb-24 md:pt-16 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-14">
-        <div className="flex flex-col gap-6 md:gap-7">
-          <span className="inline-flex h-8 items-center gap-2 self-start rounded-full border px-3 text-caption font-semibold text-foreground/80 md:text-label">
-            <span className="h-2 w-2 rounded-full bg-primary" />
-            Вишлист и приглашение — одна страница
-          </span>
-          <h1 className="font-unbounded text-display-sm font-extrabold md:text-display-md">
-            Соберите страницу праздника <span className="text-primary">и&nbsp;просто намекните</span>
+function PaperPlane() {
+  return (
+    <div className={styles.flight} aria-hidden>
+      <svg viewBox="0 0 550 415" fill="none">
+        <path
+          d="M23 271C46 399 199 407 181 304C167 227 61 296 162 334Q223 356 308 218"
+          stroke="currentColor" strokeWidth="4" strokeDasharray="9 13" strokeLinecap="round"
+        />
+        <path
+          d="M142 109l-12-36m43 22-5-48m38 50 12-29M443 287q0 35-31 35 31 0 31 35 0-35 31-35-31 0-31-35Z"
+          stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"
+        />
+      </svg>
+      <span className={`${styles.charm} ${styles.plane}`} />
+    </div>
+  )
+}
+
+export function HeroSection({ guide = false }: { guide?: boolean }) {
+  return (
+    <section className={styles.top} aria-labelledby="landing-title">
+      <div className={`${styles.hero} ${styles.wrap}`}>
+        <div className={styles.heroCopy}>
+          <h1 id="landing-title" className={guide ? styles.guideTitle : undefined}>
+            <span className={styles.line}>{guide ? 'Как это' : 'Пусть дарят то,'}</span>{' '}
+            <span className={styles.line}>
+              {!guide && 'что '}
+              <span className={styles.pen}>
+                {guide ? 'работает' : 'хочется'}
+                <svg className={styles.heartline} viewBox="0 0 410 96" fill="none" aria-hidden="true">
+                  <path d="M2 85C69 66 219 67 292 77S394 62 401 33C410-4 369 2 357 29C358 7 336 1 330 20C325 40 347 60 372 77" stroke="currentColor" strokeWidth="6.3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </span>
           </h1>
-          <p className="text-lead leading-relaxed text-muted-foreground md:text-body-lg">
-            Программа, место, дресс-код, ответ гостя и вишлист с бронью без регистрации. Из готового шаблона за пару минут — или своими блоками.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <PrimaryLink href="/wishlist/create">Собрать страницу<ArrowRight size={18} aria-hidden /></PrimaryLink>
-            <SecondaryLink href="/wishlist-for"><Eye size={18} aria-hidden />Смотреть шаблоны</SecondaryLink>
+          {guide ? (
+            <p>От первого желания до&nbsp;ссылки для&nbsp;друзей. Покажем, как оформить вишлист, добавить приглашение и&nbsp;сохранить сюрприз.</p>
+          ) : (
+            <p>Вишлист — это список желанных подарков. Отправьте ссылку близким, чтобы они знали, чем&nbsp;вас порадовать, и&nbsp;не&nbsp;купили одно и&nbsp;то&nbsp;же.</p>
+          )}
+          <div className={styles.heroLinks}>
+            {guide ? (
+              <Link className={styles.howLink} href="/wishlist-for">Посмотреть примеры <ArrowUpRight aria-hidden /></Link>
+            ) : (
+              <a className={styles.howLink} href="#how">Как это работает <ArrowDown aria-hidden /></a>
+            )}
+            <CreateLink />
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-muted-foreground">
-            {['Бесплатно', 'Гостям без регистрации', 'Сюрприз остаётся сюрпризом'].map(text => (
-              <li key={text} className="flex items-center gap-1.5"><Check size={16} className="text-primary" aria-hidden />{text}</li>
-            ))}
+          <ul className={styles.perks}>
+            <li><Check aria-hidden /> Бесплатно</li>
+            <li><Check aria-hidden /> Гостям не нужен аккаунт</li>
           </ul>
         </div>
-
-        <HeroPreview />
-      </Container>
-    </section>
-  )
-}
-
-function Tag({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <div className={`absolute z-10 hidden items-center gap-2 whitespace-nowrap rounded-control-lg border bg-popover px-3.5 py-2 text-body-sm font-semibold text-popover-foreground shadow-overlay sm:flex ${className}`}>
-      {children}
-    </div>
-  )
-}
-
-/** Страница «Тёме — семь!» в схеме «Полночь» — та же, что у гостей. */
-function HeroPreview() {
-  return (
-    <div className={`relative mx-auto h-[600px] w-full max-w-[600px] sm:h-[690px] ${EXAMPLE}`} aria-hidden>
-      <div className="demo-scheme wishlist-page look-font-accent look-pattern-stars absolute inset-x-0 top-0 mx-auto h-[590px] w-full max-w-[520px] overflow-hidden rounded-sheet border bg-background text-foreground shadow-overlay sm:h-[660px]">
-        <div className="flex h-9 items-center gap-1.5 border-b bg-card px-3.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-border" /><span className="h-2.5 w-2.5 rounded-full bg-border" /><span className="h-2.5 w-2.5 rounded-full bg-border" />
-          <span className="ml-3 min-w-0 truncate text-micro text-muted-foreground">prosto-namekni.ru/s/teme-7</span>
-          <ExampleBadge className="ml-auto h-5 px-2" />
-        </div>
-        <div className="flex flex-col items-center gap-2 px-6 pt-7 text-center">
-          <span className="text-caption font-semibold text-primary">суббота, 18 октября · 12:00</span>
-          <span className="heading text-display font-extrabold text-primary">7</span>
-          <span className="heading text-title-lg font-extrabold">Тёме — семь!</span>
-          <div className="mt-1 flex gap-5">
-            {[['14', 'дней'], ['20', 'часов'], ['32', 'минуты']].map(([v, l]) => (
-              <div key={l}><div className="heading text-title font-extrabold">{v}</div><MiniLabel>{l}</MiniLabel></div>
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-[2fr_1fr] gap-2.5 px-5 pt-5">
-          <MiniCard><MiniLabel>Интересы</MiniLabel><MiniTitle>Что Тёма любит</MiniTitle><div className="flex flex-wrap gap-1.5"><Pill>Динозавры</Pill><Pill>Космос</Pill><Pill>Футбол</Pill></div></MiniCard>
-          <MiniCard><MiniLabel>Размеры</MiniLabel><MiniTitle>128 · 30</MiniTitle><MiniLabel>рост · обувь</MiniLabel></MiniCard>
-        </div>
-        {/* На телефоне — две карточки: в три колонки «Забронировать» не помещается */}
-        <div className="grid grid-cols-2 gap-2.5 px-5 pt-2.5 sm:grid-cols-3">
-          <MiniCard className="p-2.5"><div className="flex h-14 items-center justify-center rounded-control-lg bg-secondary text-primary"><Star size={18} fill="currentColor" /></div><span className="text-caption font-bold">Раскопки</span><span className="flex h-7 items-center justify-center rounded-control-lg bg-primary text-micro font-bold text-primary-foreground">Забронировать</span></MiniCard>
-          <MiniCard className="p-2.5"><div className="h-14 rounded-control-lg bg-secondary" /><span className="text-caption font-bold">Телескоп</span><span className="flex h-7 items-center justify-center gap-1 rounded-control-lg border border-primary text-micro font-bold text-primary"><Check size={12} />Вы дарите</span></MiniCard>
-          <MiniCard className="hidden p-2.5 opacity-55 sm:flex"><div className="h-14 rounded-control-lg bg-secondary" /><span className="text-caption font-bold">Вулкан</span><span className="flex h-7 items-center justify-center text-micro text-muted-foreground">Дарит Аня</span></MiniCard>
-        </div>
+        {guide ? <PaperPlane /> : <Headphones />}
       </div>
-      <Tag className="-right-4 top-[14px]"><Star size={15} className="text-warning" fill="currentColor" />Главная мечта — первой</Tag>
-      <Tag className="-left-6 top-[636px]"><Check size={16} className="text-primary" />Ответили 12 гостей · 3 ребёнка</Tag>
-      <Tag className="-right-6 top-[636px]"><Lock size={15} className="text-tone-pink" />Бронь может быть анонимной</Tag>
-    </div>
+      <svg className={styles.wave} viewBox="0 0 1440 74" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 39C282-32 604 22 816 43S1220 84 1440 14V75H0Z" fill="currentColor" />
+      </svg>
+    </section>
   )
 }
