@@ -58,12 +58,11 @@ export function routeUrl(points: Place[]): string | undefined {
 export type Person = { name: string; role?: string; phone?: string; telegram?: string }
 
 /** Контакты: первый человек — в старых полях, остальные — в people. */
-export function contactPeople(data: Record<string, unknown>): Person[] {
-  const first: Person = { name: String(data.name ?? ''), role: String(data.role ?? ''), phone: String(data.phone ?? ''), telegram: String(data.telegram ?? '') }
+export function contactPeople(data: Record<string, unknown>, { includeEmpty = false } = {}): Person[] {
   const rest = (Array.isArray(data.people) ? data.people : []) as Person[]
-  return [first, ...rest]
+  const people = [data, ...rest]
     .map(p => ({ name: String(p?.name ?? ''), role: String(p?.role ?? ''), phone: String(p?.phone ?? ''), telegram: String(p?.telegram ?? '') }))
-    .filter(p => p.name || p.phone || p.telegram)
+  return includeEmpty ? people : people.filter(p => p.name || p.phone || p.telegram)
 }
 
 /** «Написать»: телеграм удобнее звонка, телефон — запасной вариант. */

@@ -29,6 +29,18 @@ test('контакты: старые поля — первый человек', 
   assert.deepEqual(people.map(p => p.name), ['Катя', 'Лена'])
 })
 
+test('контакты: редактор сохраняет незаполненные карточки на своих местах, гости их не видят', () => {
+  const data = { name: 'Катя', people: [{ role: 'Ведущая' }, { name: '' }] }
+  const rows = D.contactPeople(data, { includeEmpty: true })
+  assert.deepEqual(rows.map(p => [p.name, p.role]), [['Катя', ''], ['', 'Ведущая'], ['', '']])
+  assert.deepEqual(D.contactPeople(data).map(p => p.name), ['Катя'])
+})
+
+test('контакты: в пустом блоке есть первое поле для ввода, а гостям блок не виден', () => {
+  assert.equal(D.contactPeople({}, { includeEmpty: true }).length, 1)
+  assert.equal(D.isEmptyBlock({ type: 'contact', data: { people: [{ name: '' }] } }), true)
+})
+
 test('«Написать»: телеграм, иначе телефон', () => {
   assert.equal(D.contactLink({ name: '', telegram: '@lena' }), 'https://t.me/lena')
   assert.equal(D.contactLink({ name: '', phone: '+7 999 123-45-67' }), 'tel:+79991234567')

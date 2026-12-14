@@ -291,8 +291,7 @@ export function LocationFields({ data, onChange, blockId }: Props) {
 
 /** «Контакты»: до трёх человек, кнопка «Написать» ведёт в телеграм или звонок. */
 export function ContactFields({ data, onChange, blockId }: Props) {
-  const people = contactPeople(data)
-  const list: Person[] = people.length ? people : [{ name: '', role: '', phone: '', telegram: '' }]
+  const list = contactPeople(data, { includeEmpty: true })
   const save = (next: Person[], key?: string) => {
     const [first, ...rest] = next
     onChange({ ...data, name: first?.name ?? '', role: first?.role ?? '', phone: first?.phone ?? '', telegram: first?.telegram ?? '', people: rest }, key)
