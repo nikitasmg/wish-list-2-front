@@ -35,7 +35,7 @@ export const Header = () => {
       <Logo />
 
       {/* Navigation links */}
-      <nav className="flex items-center gap-1">
+      <nav className={user ? 'hidden items-center gap-1 md:flex' : 'flex items-center gap-1'}>
         <Button
           variant="ghost"
           size="sm"

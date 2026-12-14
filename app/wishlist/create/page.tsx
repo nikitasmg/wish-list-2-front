@@ -15,6 +15,7 @@ import { USER_TEMPLATES_ENABLED, colorSchema, normalizeScheme } from '@/shared/c
 import { localNoon, pluralRu } from '@/shared/event-date'
 import { Template } from '@/shared/types'
 import { usesName, withName } from '@/shared/template-name'
+import { parseAge, titleSuggestions } from '@/shared/create-quiz'
 import { LayoutTemplate, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -24,8 +25,8 @@ import { useEffect, useMemo, useState } from 'react'
 /**
  * Экран создания вишлиста.
  *
- * Здесь и только здесь живут системные заготовки — они идут вместе с релизом
- * и одинаковы для всех. Шаблоны, которые люди сохраняют из своих вишлистов и
+ * Системные заготовки можно посмотреть на /wishlist-for до входа.
+ * Шаблоны, которые люди сохраняют из своих вишлистов и
  * публикуют, — это другая сущность, её витрина лежит на /templates
  * (пока скрыта флагом USER_TEMPLATES_ENABLED).
  */
@@ -57,6 +58,7 @@ export default function CreateWishlistPage() {
   const [title, setTitle] = useState('')
   const [eventDate, setEventDate] = useState('')
   const [name, setName] = useState('')
+  const [age, setAge] = useState('')
   const [userTemplate, setUserTemplate] = useState<Template | null>(null)
   const [urlTemplate, setUrlTemplate] = useState<string | null>(null)
 
@@ -71,16 +73,25 @@ export default function CreateWishlistPage() {
 
   const shown = category === 'all' ? templates : templates.filter(t => t.category === category)
   const selected = templates.find(t => t.id === pickedId) ?? shown[0] ?? null
+  const numberedCover = selected?.blocks.find(block => block.type === 'cover' && block.view === 'number')
+  const coverAge = numberedCover ? parseAge(age) : undefined
+  const invalidAge = Boolean(numberedCover && age && !coverAge)
+  const person = selected && usesName(selected) ? name.trim() : ''
+  const suggestedTitle = selected && (person || coverAge)
+    ? titleSuggestions(selected.category, { name: person, age: coverAge })[0]
+    : selected?.sampleTitle
+  const coverTitle = title.trim() || suggestedTitle
 
   const openEditor = (id: string) => router.push(`/wishlist/edit/${id}`)
 
   const handleCreate = () => {
-    if (!selected) return
+    if (!selected || invalidAge) return
     createFromTemplate(
       {
         template_id: selected.id,
-        title: title.trim() || undefined,
-        name: usesName(selected) ? name.trim() || undefined : undefined,
+        title: coverTitle,
+        name: person || undefined,
+        age: coverAge,
         // Поле даёт «ГГГГ-ММ-ДД», а такую строку Date разбирает как полночь
         // UTC: у гостей западнее Гринвича праздник уезжал на день назад.
         // Собираем дату по частям — она получается местной.
@@ -186,7 +197,7 @@ export default function CreateWishlistPage() {
                         type="button"
                         onClick={() => setPickedId(template.id)}
                         aria-pressed={active}
-                        className="flex flex-col gap-2 text-left focus-visible:outline-none group"
+                        className="flex flex-col gap-2 text-left focus-visible:outline-primary focus-visible:outline-offset-4 group"
                       >
                         <TemplatePreview
                           template={withName(template)}
@@ -213,7 +224,7 @@ export default function CreateWishlistPage() {
           {selected && (
             <aside className="rounded-card border bg-card p-5 space-y-5 lg:sticky lg:top-4">
               <div className="flex gap-4">
-                <TemplatePhonePreview template={withName(selected, name)} />
+                <TemplatePhonePreview template={withName(selected, name)} title={coverTitle} age={coverAge} />
                 <div className="min-w-0 space-y-2">
                   <h2 className="text-title-xs font-extrabold">{selected.name}</h2>
                   <p className="text-caption text-muted-foreground">
@@ -239,11 +250,11 @@ export default function CreateWishlistPage() {
 
               <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-3">
                 <label className="space-y-1 text-body-sm">
-                  <span className="font-semibold">Для кого</span>
+                  <span className="font-semibold">Заголовок</span>
                   <Input
                     value={title}
                     onChange={e => setTitle(e.target.value)}
-                    placeholder={selected.sampleTitle}
+                    placeholder={suggestedTitle}
                   />
                 </label>
                 <label className="space-y-1 text-body-sm">
@@ -252,6 +263,19 @@ export default function CreateWishlistPage() {
                 </label>
               </div>
 
+              {numberedCover && (
+                <label className="block space-y-1 text-body-sm">
+                  <span className="font-semibold">Возраст на обложке</span>
+                  <Input
+                    value={age}
+                    onChange={event => setAge(event.target.value.replace(/\D/g, '').slice(0, 3))}
+                    inputMode="numeric"
+                    placeholder={String(numberedCover.data.number ?? '')}
+                    aria-invalid={invalidAge}
+                  />
+                  {invalidAge && <span role="alert">Укажите возраст от 1 до 150 лет.</span>}
+                </label>
+              )}
               {/* Имя нужно не всем шаблонам — только тем, где оно есть в текстах */}
               {usesName(selected) && (
                 <label className="block space-y-1 text-body-sm">
@@ -262,7 +286,7 @@ export default function CreateWishlistPage() {
               )}
 
               <div className="space-y-2">
-                <Button className="w-full" onClick={handleCreate} disabled={isPending} loading={isPending}>
+                <Button className="w-full" onClick={handleCreate} disabled={isPending || invalidAge} loading={isPending}>
                   Создать по шаблону
                 </Button>
                 <p className="text-center text-caption text-muted-foreground">

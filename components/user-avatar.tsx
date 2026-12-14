@@ -16,9 +16,12 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import Link from 'next/link'
+import { USER_TEMPLATES_ENABLED } from '@/shared/constants'
 import { SANTA_LANDING } from '@/shared/santa-route'
 import { User } from '@/shared/types'
 import { UserRound } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
 import { toast } from '@/hooks/use-toast'
@@ -57,16 +60,30 @@ export const UserAvatar = ({ user, origin, contentClassName, menuStart }: Props)
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger aria-label="Мой аккаунт">
           <Avatar>
-            {user.avatar && <AvatarImage src={user.avatar} alt={user.displayName ?? user.username} />}
+            {user.avatar && <AvatarImage className="object-cover" src={user.avatar} alt={user.displayName ?? user.username} />}
             <AvatarFallback><UserRound size={18} aria-hidden /></AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className={contentClassName}>
+        <DropdownMenuContent
+          align="end"
+          className={cn(
+            'max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto',
+            !origin && 'max-md:min-w-52 max-md:[&_[role=menuitem]]:min-h-11',
+            contentClassName,
+          )}
+        >
           <DropdownMenuLabel>Мой аккаунт</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {menuStart}
           <DropdownMenuItem onClick={() => go('/wishlist')}>Мои вишлисты</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => go('/wishlist/settings')}>Настройки профиля</DropdownMenuItem>
+          {!origin && (
+            <>
+              <DropdownMenuItem asChild><Link href="/wishlist-for">Шаблоны</Link></DropdownMenuItem>
+              {USER_TEMPLATES_ENABLED && <DropdownMenuItem asChild><Link href="/templates">Мои шаблоны</Link></DropdownMenuItem>}
+              <DropdownMenuItem asChild><Link href="/how-it-works">Как это работает</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href="/blog">Блог</Link></DropdownMenuItem>
+            </>
+          )}
           {/* У самого Санты этот пункт лишний: там меню начинается с «Моих комнат». */}
           {!origin && (
             <DropdownMenuItem asChild>
@@ -74,8 +91,9 @@ export const UserAvatar = ({ user, origin, contentClassName, menuStart }: Props)
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => go('/wishlist/settings')}>Настройки профиля</DropdownMenuItem>
           <DropdownMenuItem
-            className="text-destructive"
+            className="text-destructive dark:text-tone-pink"
             onClick={() => setIsConfirmModalOpen(true)}
           >
             Выйти

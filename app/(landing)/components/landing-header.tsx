@@ -5,12 +5,20 @@ import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useApiGetMyProfile } from '@/api/user'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { UserAvatar } from '@/components/user-avatar'
 import { USER_TEMPLATES_ENABLED } from '@/shared/constants'
-import { SANTA_LANDING } from '@/shared/santa-route'
+import { MAIN_ORIGIN, SANTA_LANDING, loginUrl, santaHref } from '@/shared/santa-route'
 import styles from './landing.module.css'
 
-function NavigationLinks() {
+function NavigationLinks({ santa }: { santa: boolean }) {
+  if (santa) return (
+    <>
+      <a href={`${MAIN_ORIGIN}/wishlist`}>Мои вишлисты</a>
+      <Link href={santaHref('/rooms')} prefetch={false}>Мои комнаты</Link>
+      <a href="#how">Как играть</a>
+    </>
+  )
   return (
     <>
       <Link href="/wishlist" prefetch={false}>Мои вишлисты</Link>
@@ -21,16 +29,18 @@ function NavigationLinks() {
   )
 }
 
-export function LandingHeader({ children }: { children: ReactNode }) {
+export function LandingHeader({ children, santa = false }: { children: ReactNode; santa?: boolean }) {
   const { data } = useApiGetMyProfile()
   const { resolvedTheme, setTheme } = useTheme()
   const user = data?.user
+  const login = santa ? loginUrl(SANTA_LANDING) : '/login'
+  const registration = santa ? `${MAIN_ORIGIN}/registration?next=${encodeURIComponent(SANTA_LANDING)}` : '/registration'
 
   return (
     <header className={`${styles.header} ${styles.wrap}`}>
       {children}
       <nav className={styles.nav} aria-label="Основная навигация">
-        <NavigationLinks />
+        <NavigationLinks santa={santa} />
       </nav>
       <div className={styles.actions}>
         <button
@@ -42,27 +52,37 @@ export function LandingHeader({ children }: { children: ReactNode }) {
           <Sun className={styles.sun} aria-hidden />
           <Moon className={styles.moon} aria-hidden />
         </button>
-        {user ? <UserAvatar user={user} /> : (
+        {user ? (
+          <UserAvatar
+            user={user}
+            origin={santa ? MAIN_ORIGIN : undefined}
+            menuStart={santa && (
+              <DropdownMenuItem asChild>
+                <Link href={santaHref('/rooms')} prefetch={false}>Мои комнаты</Link>
+              </DropdownMenuItem>
+            )}
+          />
+        ) : (
           <>
-            <Link className={styles.login} href="/login">Войти</Link>
-            <Link className={styles.register} href="/registration">Регистрация</Link>
+            <Link className={styles.login} href={login}>Войти</Link>
+            <Link className={styles.register} href={registration}>Регистрация</Link>
+            <button type="button" className={styles.menuButton} aria-label="Меню" popoverTarget="landing-menu">
+              <Menu aria-hidden />
+            </button>
+            <nav
+              id="landing-menu"
+              className={styles.menu}
+              popover="auto"
+              aria-label="Мобильная навигация"
+              onClick={event => event.currentTarget.hidePopover()}
+            >
+              <NavigationLinks santa={santa} />
+              {santa ? <a href="#questions">Частые вопросы</a> : <Link href="/how-it-works">Как это работает</Link>}
+              <Link href={santa ? `${MAIN_ORIGIN}/blog/secret-santa` : '/blog'}>Блог</Link>
+              <Link href={registration}>Зарегистрироваться</Link>
+            </nav>
           </>
         )}
-        <button type="button" className={styles.menuButton} aria-label="Меню" popoverTarget="landing-menu">
-          <Menu aria-hidden />
-        </button>
-        <nav
-          id="landing-menu"
-          className={styles.menu}
-          popover="auto"
-          aria-label="Мобильная навигация"
-          onClick={event => event.currentTarget.hidePopover()}
-        >
-          <NavigationLinks />
-          <Link href="/how-it-works">Как это работает</Link>
-          <Link href="/blog">Блог</Link>
-          {!user && <Link href="/registration">Зарегистрироваться</Link>}
-        </nav>
       </div>
     </header>
   )

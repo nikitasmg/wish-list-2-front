@@ -28,6 +28,14 @@ async function main() {
     let user = null
     await page.route('**/*', route => {
       const url = new URL(route.request().url())
+      if (url.pathname.endsWith('/system-templates')) {
+        return route.fulfill({
+          json: { data: { categories: [], templates: [{
+            id: 'wedding', blocks: [{ type: 'location', row: 1, col: 0, data: { name: 'Загородный парк' } }],
+          }] } },
+          headers: { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' },
+        })
+      }
       if (url.pathname.endsWith('/users/me')) {
         return route.fulfill({
           status: user ? 200 : 401,
@@ -67,10 +75,30 @@ async function main() {
     await menu.getByRole('link', { name: 'Зарегистрироваться' }).waitFor()
     await page.keyboard.press('Escape')
     await menu.waitFor({ state: 'hidden' })
+    await page.goto(base + '/wishlist-for')
+    const cards = page.locator('main a[href^="/wishlist-for/"]')
+    const links = await cards.evaluateAll(items => items.map(item => item.getAttribute('href')))
+    assert.ok(links.length >= 13)
+    assert.equal(new Set(links).size, links.length)
+    await page.getByRole('button', { name: 'Свадьба', exact: true }).click()
+    assert.equal(await cards.count(), 1)
+    await cards.first().click()
+    await page.waitForURL('**/wishlist-for/wedding')
+    await page.getByRole('heading', { name: 'Вишлист на свадьбу', exact: true }).waitFor()
+    await page.getByText('Что ещё есть в шаблоне').click()
+    await page.getByText('Загородный парк').waitFor()
+    assert.equal(await page.getByRole('link', { name: 'Взять за основу' }).getAttribute('href'), '/wishlist/create?template=wedding')
+    await page.goto(base + '/wishlist-for/new-year')
+    await page.getByRole('heading', { name: 'Вишлист на Новый год' }).waitFor()
+    assert.equal(await page.locator('main a[href="/wishlist/create"]').count(), 2)
+
     user = { id: 'guest-test', username: 'test', displayName: 'Тест' }
     await page.goto(base)
     await page.getByRole('button', { name: 'Мой аккаунт' }).click()
-    await page.getByRole('menuitem', { name: 'Настройки профиля' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Меню', exact: true }).count(), 0)
+    for (const name of ['Настройки профиля', 'Шаблоны', 'Как это работает', 'Блог', 'Мои вишлисты', 'Тайный Санта', 'Выйти']) {
+      await page.getByRole('menuitem', { name, exact: true }).waitFor()
+    }
     assert.deepEqual(errors, [])
     console.log('Лендинг и инструкция — кнопки, темы, шаги, FAQ, меню и профиль проверены')
   } finally {

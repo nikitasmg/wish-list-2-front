@@ -1,533 +1,226 @@
-import { Block, Present, Wishlist } from '@/shared/types'
+import type { ColorSchemeValue } from '@/shared/constants'
+import type { HeadingFont } from '@/shared/types'
 
-export type OccasionData = {
+export type Occasion = {
   slug: string
-  title: string
+  name: string
+  group: 'День рождения' | 'Детям' | 'Свадьба' | 'Вечеринки' | 'Праздники'
+  /** Только для готовых шаблонов. У подборок идей нет соответствующего шаблона в API. */
+  templateId?: string
+  art: string
+  scheme: ColorSchemeValue
+  font: HeadingFont
   h1: string
-  metaDescription: string
-  description: string
-  wishlist: Wishlist
-  presents: Present[]
+  lead: string
+  sample: string
+  invitation: string
+  gifts: [string, string][]
+  tip: string
+  related: string[]
 }
 
-const STUB_DATE = '2026-01-01T00:00:00Z'
-
-/**
- * Примеры лежат в коде, а не в базе, поэтому id блоков и счётчики здесь не
- * пишутся руками: id выводится из координат (они стабильны), остальное
- * проставляется при экспорте.
- */
-type RawOccasion = Omit<OccasionData, 'wishlist' | 'presents'> & {
-  wishlist: Omit<Wishlist, 'blocks' | 'blocksVersion' | 'reservedCount' | 'viewsCount'> & {
-    blocks: Omit<Block, 'id'>[]
-  }
-  presents: Omit<Present, 'reservedByMe'>[]
-}
-
-function buildOccasion(raw: RawOccasion): OccasionData {
-  return {
-    ...raw,
-    wishlist: {
-      ...raw.wishlist,
-      blocksVersion: 2,
-      reservedCount: raw.presents.filter(p => p.reserved).length,
-      viewsCount: 0,
-      blocks: raw.wishlist.blocks.map(b => ({ ...b, id: `${raw.slug}-${b.row}-${b.col}` })),
-    },
-    presents: raw.presents.map(p => ({ ...p, reservedByMe: false })),
-  }
-}
-
-// ── День рождения ────────────────────────────────────────────────
-const birthday: RawOccasion = {
-  slug: 'birthday',
-  title: 'Вишлист на день рождения',
-  h1: 'Вишлист на день рождения',
-  metaDescription: 'Создай вишлист на день рождения онлайн бесплатно. Добавь желаемые подарки и поделись ссылкой с друзьями и родными.',
-  description: 'Создай вишлист на день рождения и отправь ссылку друзьям. Никаких ненужных подарков — только то, что ты действительно хочешь.',
-  wishlist: {
-    id: 'example-birthday',
-    title: 'День рождения Саши 🎂',
-    description: 'Сашке исполняется 7 лет! Он обожает конструкторы, активный отдых и книги про волшебников.',
-    cover: '/wishlist-covers/birthday.png',
-    presentsCount: 6,
-    userId: 'example',
-    settings: {
-      colorScheme: 'blush',
-      showGiftAvailability: false,
-      presentsLayout: 'grid2',
-    },
-    location: { name: 'ТЦ Мега, ДРЦ «Джунгли»', time: '12:00' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'text',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          html: '<p>Привет! Мы приглашаем тебя на праздник 🎉 Сашке исполняется <strong>7 лет</strong> — это особенный день! Приходи с хорошим настроением, остальное мы уже организовали.</p>',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2026-04-07T12:00:00', label: 'День рождения' } },
-      { type: 'location', row: 1, col: 1, colSpan: 1, data: { name: 'ТЦ Мега Химки, детский развлекательный центр «Джунгли»', link: 'https://yandex.ru/maps' } },
-      { type: 'timing', row: 2, col: 0, colSpan: 2, data: { end: '2026-04-07T12:00:00' } },
-      { type: 'divider', row: 3, col: 0, colSpan: 2, data: { style: 'dots' } },
-      {
-        type: 'agenda',
-        row: 4,
-        col: 0,
-        colSpan: 2,
-        data: {
-          items: [
-            { time: '12:00', text: 'Сбор гостей, приветствие' },
-            { time: '12:30', text: 'Игры и аттракционы в «Джунглях»' },
-            { time: '14:00', text: 'Праздничный стол и торт 🎂' },
-            { time: '14:45', text: 'Вручение подарков' },
-            { time: '15:30', text: 'Фотосессия и свободное время' },
-            { time: '16:30', text: 'До свидания! Спасибо, что пришли 🙏' },
-          ],
-        },
-      },
-      {
-        type: 'checklist',
-        row: 5,
-        col: 0,
-        colSpan: 1,
-        data: {
-          title: 'Что взять с собой',
-          items: [{ text: 'Хорошее настроение' }, { text: 'Сменную обувь для зала' }, { text: 'Подарок (список ниже 👇)' }, { text: 'Подтвердить присутствие заранее' }],
-        },
-      },
-      { type: 'divider', row: 6, col: 0, colSpan: 2, data: { style: 'line' } },
-      { type: 'contact', row: 7, col: 0, colSpan: 1, data: { name: 'Наташа', role: 'Мама именинника', telegram: '@natasha_birthday', phone: '+7 916 123-45-67' } },
+// Редакционные примеры для публичных страниц. Подарки служат подсказками,
+// в новый список их не переносим. Состав блоков загружаем из system-templates.
+export const occasions: Occasion[] = [
+  {
+    slug: 'birthday-woman', templateId: 'woman', name: 'День рождения девушки', group: 'День рождения',
+    art: 'woman', scheme: 'lavender', font: 'classic',
+    h1: 'Вишлист на день рождения девушки',
+    lead: 'Соберите на одной странице любимые ароматы, размеры и идеи подарков. Добавьте адрес ресторана и предложите друзьям выбрать музыку на вечер.',
+    sample: 'Ане — 28',
+    invitation: 'Хочу собрать всех за одним столом. Приходите в любимом наряде и принесите с собой песню, под которую мы когда-то танцевали.',
+    gifts: [
+      ['Серебряные серьги', 'Маленькие кольца без камней, чтобы носить каждый день.'],
+      ['Мастер-класс по керамике', 'Хочу впервые сесть за гончарный круг. Ещё лучше, если пойдём вместе.'],
+      ['Букет пионов', 'Нежно-розовые, с веточкой эвкалипта и без упаковки.'],
     ],
+    tip: 'Укажите размер любимого кольца и добавьте фото похожего украшения. Так друзьям проще понять ваш вкус, а выбор останется за ними.',
+    related: ['birthday', 'party', 'birthday-man'],
   },
-  presents: [
-    { id: 'ex-b-1', wishlistId: 'example-birthday', title: 'LEGO City — Пожарная станция', description: 'Набор 60320, 540 деталей', cover: '', price: 4990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-b-2', wishlistId: 'example-birthday', title: 'Самокат Micro Sprite', description: 'Складной, для детей 5–12 лет', cover: '', price: 7500, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-b-3', wishlistId: 'example-birthday', title: 'Наушники JBL JR310', description: 'Детские, с ограничением громкости', cover: '', price: 2490, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-b-4', wishlistId: 'example-birthday', title: 'Гарри Поттер и философский камень', description: 'Иллюстрированное издание Росмэн', cover: '', price: 890, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-b-5', wishlistId: 'example-birthday', title: 'Набор для рисования Crayola', description: '140 предметов: фломастеры, карандаши, акварель', cover: '', price: 1490, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-b-6', wishlistId: 'example-birthday', title: 'Сертификат в «Детский мир»', description: 'На любую игрушку по выбору именинника', cover: '', price: 2000, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
-
-// ── Новый год ────────────────────────────────────────────────────
-const newYear: RawOccasion = {
-  slug: 'new-year',
-  title: 'Вишлист на Новый год',
-  h1: 'Вишлист на Новый год',
-  metaDescription: 'Создай вишлист на Новый год онлайн бесплатно. Добавь желаемые подарки и поделись ссылкой до праздника.',
-  description: 'Создай вишлист на Новый год и расскажи близким, что тебе подарить. Встречай праздник с подарками, которые радуют.',
-  wishlist: {
-    id: 'example-new-year',
-    title: 'Новогодние желания Лены 🎄',
-    description: 'Друзья, вот мой список желаний на Новый год! Выбирайте что понравится — буду рада любому подарку из списка.',
-    cover: '/wishlist-covers/new-year.png',
-    presentsCount: 5,
-    userId: 'example',
-    settings: {
-      colorScheme: 'forest',
-      showGiftAvailability: true,
-      presentsLayout: 'grid2',
-    },
-    location: { name: 'Дома у Лены, Москва' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'text',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          html: '<p>Привет! 🎄 Новый год уже скоро, и чтобы вам было проще выбрать подарок — я собрала свои пожелания в один список. Выбирайте что по душе, а главное — приходите с хорошим настроением!</p>',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2026-12-31T22:00:00', label: 'Новый год' } },
-      { type: 'timing', row: 2, col: 0, colSpan: 2, data: { end: '2026-12-31T22:00:00' } },
-      { type: 'divider', row: 3, col: 0, colSpan: 2, data: { style: 'dots' } },
-      {
-        type: 'quote',
-        row: 4,
-        col: 0,
-        colSpan: 2,
-        data: {
-          text: 'Новый год — это не только подарки, но с ними определённо приятнее!',
-          author: 'Лена',
-        },
-      },
-      {
-        type: 'checklist',
-        row: 5,
-        col: 0,
-        colSpan: 1,
-        data: {
-          title: 'Напоминание',
-          items: [{ text: 'Поделись ссылкой до 20 декабря' }, { text: 'Отметь подарок, если уже купил' }, { text: 'Приходи к 22:00!' }],
-        },
-      },
+  {
+    slug: 'wedding', templateId: 'wedding', name: 'Свадьба', group: 'Свадьба',
+    art: 'wedding', scheme: 'linen', font: 'elegant',
+    h1: 'Вишлист на свадьбу',
+    lead: 'Объедините свадебное приглашение и список подарков. Гости увидят программу дня, палитру нарядов и смогут сообщить, с кем придут.',
+    sample: 'Аня и Лев',
+    invitation: 'Мы познакомились в походе, а теперь отправляемся в самое большое путешествие вдвоём. Будем счастливы разделить этот день с вами.',
+    gifts: [
+      ['Плед для пикников', 'Большой, с непромокаемой подкладкой. Первый пикник устроим сразу после свадьбы.'],
+      ['Набор тарелок', 'Шесть обеденных тарелок молочного цвета, без рисунка, диаметром 26 см.'],
+      ['Фотокнига о свадьбе', 'Сертификат на печать альбома. Кадры мы выберем вместе.'],
     ],
+    tip: 'Для сервиза укажите серию и количество предметов. Если мечтаете о чём-то большом, включите для этого подарка сбор в складчину.',
+    related: ['party', 'valentines', 'jubilee'],
   },
-  presents: [
-    { id: 'ex-ny-1', wishlistId: 'example-new-year', title: 'Подписка Яндекс Плюс на год', description: 'Музыка, кино, кешбэк — всё в одном', cover: '', price: 2990, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ny-2', wishlistId: 'example-new-year', title: 'Тёплый плед Zara Home', description: 'Кремовый, 150×200 см, шерсть/акрил', cover: '', price: 4990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ny-3', wishlistId: 'example-new-year', title: 'Кофемашина DeLonghi Dedica', description: 'Компактная, рожковая, серебристая', cover: '', price: 18900, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ny-4', wishlistId: 'example-new-year', title: 'Набор для ароматерапии', description: 'Диффузор + 6 эфирных масел', cover: '', price: 2490, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ny-5', wishlistId: 'example-new-year', title: 'Книга «Атлас облаков»', description: 'Дэвид Митчелл, подарочное издание', cover: '', price: 890, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
-
-// ── Свадьба ──────────────────────────────────────────────────────
-const wedding: RawOccasion = {
-  slug: 'wedding',
-  title: 'Вишлист на свадьбу',
-  h1: 'Вишлист на свадьбу',
-  metaDescription: 'Создай свадебный вишлист онлайн. Добавь подарки для молодожёнов и отправь ссылку гостям — пусть выбирают с удовольствием.',
-  description: 'Свадебный вишлист онлайн: создай список желаний для молодожёнов и поделитесь с гостями.',
-  wishlist: {
-    id: 'example-wedding',
-    title: 'Свадьба Кати и Димы 💍',
-    description: 'Мы женимся! Если хочешь сделать нам подарок — здесь собрали всё самое нужное для нашего нового дома.',
-    cover: '/wishlist-covers/wedding.png',
-    presentsCount: 6,
-    userId: 'example',
-    settings: {
-      colorScheme: 'cloud',
-      showGiftAvailability: true,
-      presentsLayout: 'grid2',
-    },
-    location: { name: 'Ресторан «Турандот», Москва', time: '15:00' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'quote',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          text: 'Любовь — это не глядеть друг на друга, а смотреть вместе в одном направлении.',
-          author: 'Антуан де Сент-Экзюпери',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2026-06-14T15:00:00', label: 'День свадьбы' } },
-      { type: 'location', row: 1, col: 1, colSpan: 1, data: { name: 'Ресторан «Турандот», Тверской бульвар, 26/5с1, Москва', link: 'https://yandex.ru/maps' } },
-      { type: 'timing', row: 2, col: 0, colSpan: 2, data: { end: '2026-06-14T15:00:00' } },
-      {
-        type: 'color_scheme',
-        row: 3,
-        col: 0,
-        colSpan: 2,
-        data: {
-          label: 'Дресс-код — пастельные оттенки',
-          colors: ['#fce4ec', '#f8bbd9', '#e1bee7', '#e8eaf6', '#e0f2fe'],
-        },
-      },
-      { type: 'divider', row: 4, col: 0, colSpan: 2, data: { style: 'wave' } },
-      {
-        type: 'agenda',
-        row: 5,
-        col: 0,
-        colSpan: 2,
-        data: {
-          items: [
-            { time: '15:00', text: 'Сбор гостей, welcome-зона' },
-            { time: '16:00', text: 'Выездная регистрация' },
-            { time: '17:00', text: 'Торжественный банкет' },
-            { time: '19:00', text: 'Танцевальная программа' },
-            { time: '20:30', text: 'Свадебный торт 🎂' },
-            { time: '21:00', text: 'Живая музыка и дискотека' },
-          ],
-        },
-      },
-      {
-        type: 'checklist',
-        row: 6,
-        col: 0,
-        colSpan: 1,
-        data: {
-          title: 'Важно знать',
-          items: [
-            { text: 'Подтвердить присутствие до 1 июня' },
-            { text: 'Указать пищевые предпочтения при подтверждении' },
-            { text: 'Парковка платная, ближайшая — ТЦ «Охотный ряд»' },
-            { text: 'Фотограф работает с 15:00 до 21:00' },
-          ],
-        },
-      },
-      { type: 'divider', row: 6, col: 1, colSpan: 1, data: { style: 'dots' } },
-      { type: 'contact', row: 7, col: 0, colSpan: 1, data: { name: 'Анастасия', role: 'Организатор свадьбы', telegram: '@anastasia_events', phone: '+7 926 456-78-90' } },
-      { type: 'contact', row: 7, col: 1, colSpan: 1, data: { name: 'Дима', role: 'Жених', telegram: '@dima_groom', phone: '+7 903 321-65-43' } },
+  {
+    slug: 'birthday-boy', templateId: 'boy', name: 'День рождения мальчика', group: 'Детям',
+    art: 'boy', scheme: 'midnight', font: 'accent',
+    h1: 'Вишлист на день рождения мальчика',
+    lead: 'Расскажите, чем увлечён ребёнок, что у него уже есть и какой размер сейчас подходит. Родители друзей смогут отметить, сколько детей придёт на праздник.',
+    sample: 'Тёме — семь!',
+    invitation: 'Готовим космический квест и торт-вулкан. Тёма обожает динозавров и знает по именам все планеты. Самокат у него уже есть!',
+    gifts: [
+      ['Звёздная карта', 'Светящаяся в темноте, чтобы искать созвездия перед сном.'],
+      ['Конструктор с ракетой', 'Для детей от семи лет, с деталями для самостоятельной сборки.'],
+      ['Поход в планетарий', 'Два билета на детскую программу в любой выходной.'],
     ],
+    tip: 'Напишите, какие наборы уже собраны и с какой серией совместимы новые детали. Для одежды укажите рост и сезон.',
+    related: ['birthday-girl', 'birthday', 'new-year'],
   },
-  presents: [
-    { id: 'ex-w-1', wishlistId: 'example-wedding', title: 'Чайник Smeg KLF04', description: 'Ретро-стиль, 1,7 л, кремовый', cover: '', price: 12900, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-w-2', wishlistId: 'example-wedding', title: 'Постельное бельё IKEA NATTJASMIN', description: 'Комплект евро, 100% хлопок', cover: '', price: 3490, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-w-3', wishlistId: 'example-wedding', title: 'Ужин в ресторане Björn', description: 'Сертификат на романтический ужин на двоих', cover: '', price: 5000, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-w-4', wishlistId: 'example-wedding', title: 'Ваза Villeroy & Boch', description: 'Коллекция Manufacture Glow, 30 см', cover: '', price: 8200, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-w-5', wishlistId: 'example-wedding', title: 'Кофемашина DeLonghi Magnifica', description: 'Автоматическая, зерновая, с капучинатором', cover: '', price: 34900, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-w-6', wishlistId: 'example-wedding', title: 'Поездка в Санкт-Петербург', description: 'Сертификат на романтический уик-энд на двоих', cover: '', price: 25000, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
-
-// ── 14 февраля ───────────────────────────────────────────────────
-const valentines: RawOccasion = {
-  slug: 'valentines',
-  title: 'Вишлист на 14 февраля',
-  h1: 'Вишлист на 14 февраля',
-  metaDescription: 'Вишлист на 14 февраля онлайн. Намекни любимому человеку на подарок мечты ко Дню Валентина.',
-  description: 'Создай вишлист на День святого Валентина. Намекни партнёру на романтичный подарок — без неловких вопросов.',
-  wishlist: {
-    id: 'example-valentines',
-    title: 'Валентинка для Маши 💝',
-    description: 'Дорогой, вот мои пожелания на День Валентина. Выбирай что угодно — или просто проведи со мной вечер.',
-    cover: '/wishlist-covers/valentines.png',
-    presentsCount: 5,
-    userId: 'example',
-    settings: {
-      colorScheme: 'crimson',
-      showGiftAvailability: false,
-      presentsLayout: 'list',
-    },
-    location: { name: 'Ресторан «Тёплое место», Москва' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'quote',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          text: 'Любовь — это когда кто-то знает, чего ты хочешь, ещё до того, как ты сам это понял.',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2027-02-14T19:00:00', label: 'День Валентина' } },
-      { type: 'timing', row: 2, col: 0, colSpan: 2, data: { end: '2027-02-14T19:00:00' } },
-      { type: 'divider', row: 3, col: 0, colSpan: 2, data: { style: 'line' } },
-      {
-        type: 'text',
-        row: 4,
-        col: 0,
-        colSpan: 2,
-        data: {
-          html: '<p>Не обязательно дарить что-то из списка — главное, что мы вместе 💕 Но если хочешь порадовать — вот подсказки!</p>',
-        },
-      },
+  {
+    slug: 'party', templateId: 'party', name: 'Вечеринка', group: 'Вечеринки',
+    art: 'party', scheme: 'lagoon', font: 'poster',
+    h1: 'Вишлист на вечеринку',
+    lead: 'Разошлите одно приглашение с программой, дресс-кодом и вишлистом. Гости смогут отметить, придут ли с парой, и добавить любимые треки.',
+    sample: 'Тусим до утра',
+    invitation: 'Празднуем новоселье и день рождения одним махом. С меня коктейли и завтрак, с вас — блёстки и хотя бы один хит для караоке.',
+    gifts: [
+      ['Диско-шар', 'С зеркальной мозаикой, диаметром до 20 см. Место под потолком уже выбрано.'],
+      ['Карточная игра', 'Для компании от шести человек, с короткими раундами.'],
+      ['Домашний лимонад', 'Люблю имбирь и мяту. Можно принести прямо к началу вечера.'],
     ],
+    tip: 'Добавьте в список то, что гости могут сделать сами. Один друг испечёт пирог, другой принесёт настолку, а вы заранее увидите, что уже занято.',
+    related: ['birthday-woman', 'birthday-man', 'new-year'],
   },
-  presents: [
-    { id: 'ex-v-1', wishlistId: 'example-valentines', title: 'Парфюм Chanel Chance', description: 'Eau Tendre, 50 мл', cover: '', price: 8900, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-v-2', wishlistId: 'example-valentines', title: 'SPA-сертификат для двоих', description: 'Программа «Романтика», 2 часа', cover: '', price: 6500, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-v-3', wishlistId: 'example-valentines', title: 'Браслет Pandora', description: 'Серебро, базовый браслет + 2 шарма', cover: '', price: 5490, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-v-4', wishlistId: 'example-valentines', title: 'Букет из 25 роз', description: 'Красные розы Эквадор, премиум', cover: '', price: 3500, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-v-5', wishlistId: 'example-valentines', title: 'Ужин в ресторане', description: 'Сертификат на двоих, любое место', cover: '', price: 5000, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
-
-// ── 8 марта ──────────────────────────────────────────────────────
-const march8: RawOccasion = {
-  slug: 'march-8',
-  title: 'Вишлист на 8 марта',
-  h1: 'Вишлист на 8 марта',
-  metaDescription: 'Вишлист на 8 марта онлайн бесплатно. Намекни на подарок мечты к Международному женскому дню.',
-  description: 'Создай вишлист на 8 марта и расскажи, что тебе подарить. Никакой мимозы — только то, что по-настоящему радует.',
-  wishlist: {
-    id: 'example-march-8',
-    title: 'Хочу на 8 марта 🌷',
-    description: 'Мальчики, вот подсказки! Не надо гадать — всё расписано. Спасибо заранее!',
-    cover: '/wishlist-covers/8-march.png',
-    presentsCount: 5,
-    userId: 'example',
-    settings: {
-      colorScheme: 'lavender',
-      showGiftAvailability: true,
-      presentsLayout: 'grid2',
-    },
-    location: { name: '' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'text',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          html: '<p>Каждый год одно и то же — «что тебе подарить?» 🙈 В этом году я облегчила задачу! Выбирайте из списка или вдохновляйтесь. Буду рада любому вниманию.</p>',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2027-03-08T10:00:00', label: '8 марта' } },
-      { type: 'divider', row: 2, col: 0, colSpan: 2, data: { style: 'wave' } },
-      {
-        type: 'checklist',
-        row: 3,
-        col: 0,
-        colSpan: 1,
-        data: {
-          title: 'Важно',
-          items: [{ text: 'Размер одежды: S/42' }, { text: 'Аллергия на лилии' }, { text: 'Люблю запахи: ваниль, жасмин' }],
-        },
-      },
+  {
+    slug: 'birthday-girl', templateId: 'girl', name: 'День рождения девочки', group: 'Детям',
+    art: 'girl', scheme: 'powder', font: 'soft',
+    h1: 'Вишлист на день рождения девочки',
+    lead: 'Покажите родным любимые занятия и размеры ребёнка. Добавьте расписание игр и мастер-классов, чтобы гости знали, когда приезжать.',
+    sample: 'Соне 5 лет',
+    invitation: 'В субботу у нас праздник фей! Будем танцевать, ловить мыльные пузыри и вместе украшать самый розовый торт на свете.',
+    gifts: [
+      ['Набор для лепки', 'Мягкая масса, формы для цветов и бабочек.'],
+      ['Книга с окошками', 'Любая история про лес и его обитателей для чтения перед сном.'],
+      ['Билет в театр', 'На утренний кукольный спектакль, куда можно сходить с бабушкой.'],
     ],
+    tip: 'Попросите ребёнка выбрать три любимые идеи и добавьте к каждой его слова. Рисунок желанного подарка можно поставить вместо фотографии.',
+    related: ['birthday-boy', 'birthday', 'christmas'],
   },
-  presents: [
-    { id: 'ex-m8-1', wishlistId: 'example-march-8', title: 'Уходовый набор Clinique', description: 'Набор из 5 средств для лица', cover: '', price: 4990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-m8-2', wishlistId: 'example-march-8', title: 'Сертификат на маникюр', description: 'Студия «Лунный свет», покрытие + дизайн', cover: '', price: 2500, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-m8-3', wishlistId: 'example-march-8', title: 'Фен Dyson Supersonic', description: 'Розовое золото, с набором насадок', cover: '', price: 34990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-m8-4', wishlistId: 'example-march-8', title: 'Книга «Вино по бокалам»', description: 'Мадлен Пакетт, путеводитель по вину', cover: '', price: 1290, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-m8-5', wishlistId: 'example-march-8', title: 'Абонемент на йогу', description: 'Студия YogaSpace, 8 занятий', cover: '', price: 4800, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
-
-// ── Рождество ────────────────────────────────────────────────────
-const christmas: RawOccasion = {
-  slug: 'christmas',
-  title: 'Вишлист на Рождество',
-  h1: 'Вишлист на Рождество',
-  metaDescription: 'Рождественский вишлист онлайн. Создай список желаний на Рождество и поделись с семьёй и друзьями.',
-  description: 'Создай рождественский вишлист онлайн. Поделись с близкими списком желаний и встречай Рождество с подарками мечты.',
-  wishlist: {
-    id: 'example-christmas',
-    title: 'Рождественские пожелания семьи Петровых ✨',
-    description: 'Наш семейный список пожеланий на Рождество. Пусть каждый найдёт что-то по душе!',
-    cover: '/wishlist-covers/christmas.png',
-    presentsCount: 5,
-    userId: 'example',
-    settings: {
-      colorScheme: 'ember',
-      showGiftAvailability: true,
-      presentsLayout: 'list',
-    },
-    location: { name: 'Дом бабушки, Подмосковье' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'quote',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          text: 'Рождество — это время, когда хочется подарить тепло и получить его в ответ.',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2026-12-25T18:00:00', label: 'Рождество' } },
-      { type: 'location', row: 1, col: 1, colSpan: 1, data: { name: 'Дом бабушки, посёлок Лесной, Подмосковье' } },
-      { type: 'divider', row: 2, col: 0, colSpan: 2, data: { style: 'dots' } },
-      {
-        type: 'agenda',
-        row: 3,
-        col: 0,
-        colSpan: 2,
-        data: {
-          items: [
-            { time: '18:00', text: 'Сбор всей семьи' },
-            { time: '19:00', text: 'Праздничный ужин' },
-            { time: '20:30', text: 'Обмен подарками 🎁' },
-            { time: '21:00', text: 'Настолки, чай и разговоры' },
-          ],
-        },
-      },
+  {
+    slug: 'birthday-man', templateId: 'man', name: 'День рождения мужчины', group: 'День рождения',
+    art: 'man', scheme: 'graphite', font: 'poster',
+    h1: 'Вишлист на день рождения мужчины',
+    lead: 'Соберите желания для любимого хобби и укажите, что дарить не стоит. Место встречи и ответы друзей будут рядом со списком.',
+    sample: 'Диме 35',
+    invitation: 'Встречаемся в баре за большим столом. Берите настолки и приходите голодными. Если хочется что-то подарить, вот несколько подсказок.',
+    gifts: [
+      ['Виниловая пластинка', 'Любой альбом из моей подборки джаза. Издание с концертом у меня уже есть.'],
+      ['Чехол для наушников', 'Жёсткий, для моих Sony WH-1000XM5, с отдельным карманом для кабеля.'],
+      ['Вечер в квиз-клубе', 'Соберите нашу старую команду — я уже соскучился.'],
     ],
+    tip: 'Для техники укажите точную модель и совместимые аксессуары. Если подойдут разные варианты, приложите ссылки на несколько магазинов.',
+    related: ['birthday', 'jubilee', 'party'],
   },
-  presents: [
-    { id: 'ex-ch-1', wishlistId: 'example-christmas', title: 'Адвент-календарь с шоколадом', description: 'Lindt, 24 дня, премиум', cover: '', price: 2490, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ch-2', wishlistId: 'example-christmas', title: 'Тёплый свитер', description: 'Uniqlo, шерсть мериноса, бежевый, размер L', cover: '', price: 3990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ch-3', wishlistId: 'example-christmas', title: 'Настольная игра «Каркассон»', description: 'Базовый набор + расширение', cover: '', price: 2190, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ch-4', wishlistId: 'example-christmas', title: 'Умная колонка Яндекс Станция Мини', description: 'С Алисой, серая', cover: '', price: 5990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-ch-5', wishlistId: 'example-christmas', title: 'Фотокнига за год', description: 'Альбом 30×30, 40 страниц, дизайн на заказ', cover: '', price: 3500, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
-
-// ── Вечеринка ────────────────────────────────────────────────────
-const party: RawOccasion = {
-  slug: 'party',
-  title: 'Вишлист на вечеринку',
-  h1: 'Вишлист на вечеринку',
-  metaDescription: 'Вишлист на вечеринку онлайн. Создай список пожеланий для гостей и сделай вечер незабываемым.',
-  description: 'Собираешь вечеринку? Создай вишлист, чтобы гости знали, что принести. Удобно, просто, весело.',
-  wishlist: {
-    id: 'example-party',
-    title: 'Вечеринка у Макса 🎉',
-    description: 'Собираемся в эту пятницу! Принесите что-нибудь из списка — сделаем вечер незабываемым.',
-    cover: '/wishlist-covers/party.png',
-    presentsCount: 5,
-    userId: 'example',
-    settings: {
-      colorScheme: 'cosmic',
-      showGiftAvailability: false,
-      presentsLayout: 'list',
-    },
-    location: { name: 'ул. Пречистенка, д. 36, кв. 14', time: '20:00' },
-    createdAt: STUB_DATE,
-    updatedAt: STUB_DATE,
-    blocks: [
-      {
-        type: 'text',
-        row: 0,
-        col: 0,
-        colSpan: 2,
-        data: {
-          html: '<p>Народ, всё серьёзно 🕺 Собираемся у меня в пятницу вечером. Место знаете — этаж 4, домофон 14. Если ещё не были — пишите, встречу у подъезда.</p><p>Список желаний ниже — берите что хотите или просто приходите с собой 😎</p>',
-        },
-      },
-      { type: 'date', row: 1, col: 0, colSpan: 1, data: { datetime: '2026-03-21T20:00:00', label: 'Вечеринка' } },
-      { type: 'location', row: 1, col: 1, colSpan: 1, data: { name: 'ул. Пречистенка, д. 36, кв. 14, Москва', link: 'https://yandex.ru/maps' } },
-      { type: 'divider', row: 2, col: 0, colSpan: 2, data: { style: 'line' } },
-      {
-        type: 'agenda',
-        row: 3,
-        col: 0,
-        colSpan: 2,
-        data: {
-          items: [
-            { time: '20:00', text: 'Сбор и приветственный коктейль 🍹' },
-            { time: '20:30', text: 'Ужин и болтовня' },
-            { time: '22:00', text: 'Настолки: Имаджинариум, Мафия' },
-            { time: '23:00', text: 'Музыка, танцы, полный отрыв 🎶' },
-            { time: '02:00', text: 'Кто ещё держится — чай и кино' },
-          ],
-        },
-      },
-      {
-        type: 'checklist',
-        row: 4,
-        col: 0,
-        colSpan: 1,
-        data: {
-          title: 'Что взять с собой',
-          items: [{ text: 'Хорошее настроение (обязательно!)' }, { text: 'Что-нибудь из вишлиста 👇' }, { text: 'Сменку, если планируешь остаться' }, { text: 'Снеки или что-то вкусное' }],
-        },
-      },
-      { type: 'divider', row: 5, col: 0, colSpan: 2, data: { style: 'dots' } },
-      { type: 'contact', row: 6, col: 0, colSpan: 1, data: { name: 'Макс', role: 'Хозяин вечеринки', telegram: '@max_party', phone: '+7 999 876-54-32' } },
-      { type: 'quote', row: 6, col: 1, colSpan: 1, data: { text: 'Лучшие вечеринки — те, о которых потом рассказывают.', author: 'Народная мудрость' } },
+  {
+    slug: 'jubilee', templateId: 'jubilee', name: 'Юбилей', group: 'День рождения',
+    art: 'jubilee', scheme: 'malachite', font: 'classic',
+    h1: 'Вишлист на юбилей',
+    lead: 'Соберите семейные фотографии, пожелания гостей и идеи подарков к круглой дате. Приглашение можно отправить всей семье одной ссылкой.',
+    sample: 'Сергей Петрович',
+    invitation: 'Мне шестьдесят. Хочу провести этот день за длинным столом с близкими. Принесите любимую фотографию и расскажите её историю.',
+    gifts: [
+      ['Семейный альбом', 'С плотными страницами и местом для подписей под снимками.'],
+      ['Билеты в филармонию', 'Два места в партере на осенний концерт.'],
+      ['Семейная фотосессия', 'Мечтаю, чтобы все поколения наконец оказались в одном кадре.'],
     ],
+    tip: 'Добавьте гостевую книгу и попросите каждого написать одно воспоминание. Так поздравить юбиляра смогут и те, кто живёт далеко.',
+    related: ['birthday', 'birthday-man', 'wedding'],
   },
-  presents: [
-    { id: 'ex-p-1', wishlistId: 'example-party', title: 'Коктейльный набор Barfly', description: 'Шейкер, стрейнер, мерник, ложка', cover: '', price: 3200, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-p-2', wishlistId: 'example-party', title: 'Настолка «Имаджинариум»', description: 'Компактная версия, до 6 игроков', cover: '', price: 1890, reserved: true, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-p-3', wishlistId: 'example-party', title: 'Bluetooth-колонка JBL Flip 6', description: 'Водостойкая, 12 ч работы', cover: '', price: 4990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-p-4', wishlistId: 'example-party', title: 'Флешка с плейлистом вечера', description: '64 ГБ, подборка от хозяина вечеринки', cover: '', price: 990, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-    { id: 'ex-p-5', wishlistId: 'example-party', title: 'Виниловая пластинка The Beatles', description: 'Abbey Road, переиздание 2019', cover: '', price: 2490, reserved: false, type: 'single', participantsCount: 0, createdAt: STUB_DATE, updatedAt: STUB_DATE },
-  ],
-}
+  {
+    slug: 'gender-party', templateId: 'gender', name: 'Гендер-пати', group: 'Вечеринки',
+    art: 'gender', scheme: 'pastel', font: 'soft',
+    h1: 'Вишлист на гендер-пати',
+    lead: 'Соберите нужные вещи для малыша, пригласите близких и предложите им угадать, кто родится. Гости смогут проголосовать по той же ссылке.',
+    sample: 'Мальчик или девочка?',
+    invitation: 'Скоро узнаем вместе! Встречаемся во дворе на барбекю. Захватите тёплую кофту и придумайте имя для малыша.',
+    gifts: [
+      ['Муслиновые пелёнки', 'Две большие, в спокойных оттенках шалфея или сливок.'],
+      ['Плед для прогулок', 'Хлопковый, 80 × 100 см, без объёмного декора.'],
+      ['Дневник первого года', 'С кармашками для фото и местом для наших заметок.'],
+    ],
+    tip: 'Разделите одежду по размерам и сезонам. Добавьте несколько вещей на вырост, чтобы не получить всё на один месяц.',
+    related: ['party', 'birthday-boy', 'birthday-girl'],
+  },
+  {
+    slug: 'birthday', name: 'На день рождения', group: 'День рождения',
+    art: 'woman', scheme: 'peach', font: 'classic',
+    h1: 'Вишлист на день рождения',
+    lead: 'Что попросить у друзей и семьи? Соберите в одном списке небольшие радости, впечатления и большую мечту. Для начала возьмите пару идей из примера.',
+    sample: 'Мой день рождения',
+    invitation: 'На этот раз хочу чаще выбираться из дома, научиться чему-то новому и проводить больше времени с друзьями.',
+    gifts: [
+      ['Первый урок танцев', 'Подойдёт сертификат в студию недалеко от дома.'],
+      ['Завтрак вдвоём', 'Выберите любимое место и пригласите меня в выходной.'],
+      ['Рюкзак для поездок', 'На 20 литров, с отделением для ноутбука 14 дюймов.'],
+      ['Открытка от руки', 'Напишите о самом смешном моменте нашего знакомства.'],
+    ],
+    tip: 'Добавьте пожелания для разного бюджета. У впечатлений укажите удобные дни, у вещей — цвет, размер и ссылку на нужную модель.',
+    related: ['birthday-woman', 'birthday-man', 'birthday-girl', 'birthday-boy'],
+  },
+  {
+    slug: 'new-year', name: 'На Новый год', group: 'Праздники',
+    art: 'new-year', scheme: 'midnight', font: 'classic',
+    h1: 'Вишлист на Новый год',
+    lead: 'Подскажите семье, что положить под ёлку. В новогодний список можно добавить уютные вещи для дома, зимние приключения и маленькие подарки для Тайного Санты.',
+    sample: 'Мои желания под ёлку',
+    invitation: 'Хочу провести каникулы за городом. Днём будем кататься на коньках, а вечерами смотреть старые фильмы и пить какао.',
+    gifts: [
+      ['Ёлочная игрушка', 'Стеклянный домик в память о нашей первой зиме здесь.'],
+      ['Термокружка', 'Герметичная, на 350 мл, чтобы брать на каток.'],
+      ['Настольный пазл', 'Тысяча деталей с заснеженным городом на все каникулы.'],
+      ['Поездка за город', 'Вместе выбраться на лыжню и устроить пикник в снегу.'],
+    ],
+    tip: 'Если играете в Тайного Санту, заранее узнайте лимит и предложите несколько подарков в этих пределах. Так у дарителя останется выбор.',
+    related: ['christmas', 'party', 'birthday'],
+  },
+  {
+    slug: 'valentines', name: 'На 14 февраля', group: 'Праздники',
+    art: 'valentines', scheme: 'powder', font: 'elegant',
+    h1: 'Вишлист на 14 февраля',
+    lead: 'Соберите подсказки для любимого человека. Добавьте в список на День святого Валентина идеи свиданий, небольшие сюрпризы и то, что хочется попробовать вдвоём.',
+    sample: 'Для нас двоих',
+    invitation: 'У меня есть несколько идей для нашего следующего свидания. Выбери одну, а место и время пусть останутся сюрпризом.',
+    gifts: [
+      ['Вечер дома', 'Вместе приготовить пасту по тому рецепту из поездки.'],
+      ['Плёночные снимки', 'Распечатать наши любимые кадры и сделать маленький альбом.'],
+      ['Билеты в кино', 'На вечерний сеанс в нашем первом кинотеатре.'],
+    ],
+    tip: 'Оставьте место для сюрприза. Напишите, какое настроение хочется создать, а детали свидания доверьте партнёру.',
+    related: ['wedding', 'march-8', 'birthday'],
+  },
+  {
+    slug: 'march-8', name: 'На 8 Марта', group: 'Праздники',
+    art: 'march-8', scheme: 'mint', font: 'classic',
+    h1: 'Вишлист на 8 Марта',
+    lead: 'Подскажите близким, какие цветы вы любите и как мечтаете провести весенний день. В одном списке поместятся и вещи, и время вместе.',
+    sample: 'Маленькие радости весны',
+    invitation: 'Я соскучилась по солнцу и долгим прогулкам. Вот что точно сделает мой март чуть теплее.',
+    gifts: [
+      ['Тюльпаны', 'Простые, разных оттенков, без плёнки.'],
+      ['Урок флористики', 'Хочу сама научиться собирать весенние букеты.'],
+      ['Билет в ботанический сад', 'Прогуляемся по оранжерее и зайдём в кофейню рядом.'],
+    ],
+    tip: 'Если выбираете косметику или парфюм, добавьте точное название, оттенок и ссылку. Для букета хватит пары слов о любимых цветах.',
+    related: ['birthday-woman', 'valentines', 'birthday'],
+  },
+  {
+    slug: 'christmas', name: 'На Рождество', group: 'Праздники',
+    art: 'christmas', scheme: 'malachite', font: 'elegant',
+    h1: 'Вишлист на Рождество',
+    lead: 'Соберите идеи душевных подарков для рождественского вечера. Попросите близких поделиться семейными рецептами, сделать что-то своими руками или выбрать вещь для дома.',
+    sample: 'Тёплое Рождество',
+    invitation: 'Собираемся дома за большим столом. Больше всего хочу, чтобы у нас появилась ещё одна общая традиция.',
+    gifts: [
+      ['Семейный рецепт', 'Запишите от руки, как вы печёте тот самый яблочный пирог.'],
+      ['Кружка ручной работы', 'С большой ручкой, в которую удобно завернуть ладони.'],
+      ['Рождественский концерт', 'Сходим всей семьёй послушать орган.'],
+    ],
+    tip: 'Отдельно отметьте, что можно сделать своими руками. Поделитесь ссылкой заранее, чтобы у близких было время подготовиться.',
+    related: ['new-year', 'jubilee', 'birthday'],
+  },
+]
 
-// ── Экспорт ──────────────────────────────────────────────────────
-export const occasions: OccasionData[] = [
-  birthday,
-  newYear,
-  wedding,
-  valentines,
-  march8,
-  christmas,
-  party,
-].map(buildOccasion)
-
-export function getOccasionBySlug(slug: string): OccasionData | undefined {
-  return occasions.find((o) => o.slug === slug)
+export function getOccasionBySlug(slug: string) {
+  return occasions.find(occasion => occasion.slug === slug)
 }

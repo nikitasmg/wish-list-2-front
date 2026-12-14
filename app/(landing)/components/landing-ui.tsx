@@ -1,15 +1,15 @@
 import { ArrowUpRight, Plus } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { SANTA_LANDING } from '@/shared/santa-route'
+import { MAIN_ORIGIN, SANTA_LANDING, loginUrl, santaHref } from '@/shared/santa-route'
 import { JsonLd } from '@/components/json-ld'
 import { LandingHeader } from './landing-header'
 import { CtaSection } from './cta-section'
 import styles from './landing.module.css'
 
-function Brand() {
+function Brand({ origin }: { origin: string }) {
   return (
-    <Link className={styles.brand} href="/" aria-label="Просто намекни — на главную">
+    <Link className={styles.brand} href={`${origin}/`} aria-label="Просто намекни — на главную">
       <svg className={styles.bow} viewBox="0 0 48 46" fill="none" aria-hidden="true">
         <g stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M24 18C19-2 5 1 6 10c.6 6 12 8 18 8Zm0 0C27-2 43 1 42 10c-.6 6-11 8-18 8Z" />
@@ -22,38 +22,47 @@ function Brand() {
   )
 }
 
-export function Landing({ children }: { children: ReactNode }) {
+type LandingProps = {
+  children: ReactNode
+  templateId?: string
+  santa?: boolean
+  cta?: ReactNode
+}
+
+export function Landing({ children, templateId, santa = false, cta }: LandingProps) {
+  const origin = santa ? MAIN_ORIGIN : ''
   return (
-    <div className={styles.page}>
-      <LandingHeader><Brand /></LandingHeader>
+    <div className={santa ? `${styles.page} ${styles.holiday}` : styles.page}>
+      <LandingHeader santa={santa}><Brand origin={origin} /></LandingHeader>
       <main>
         {children}
-        <CtaSection />
+        <CtaSection templateId={templateId}>{cta}</CtaSection>
       </main>
       <footer className={styles.footer}>
         <div className={`${styles.wrap} ${styles.footerGrid}`}>
           <div className={styles.footerBrand}>
-            <Brand />
+            <Brand origin={origin} />
             <p>© {new Date().getFullYear()} Просто намекни</p>
           </div>
           <nav className={styles.footerLinks} aria-label="Сервис">
             <b>Сервис</b>
-            <Link href="/how-it-works">Как это работает</Link>
-            <Link href="/wishlist-for">Шаблоны</Link>
-            <Link href="/blog">Блог</Link>
-            <a href={SANTA_LANDING}>Тайный Санта</a>
+            <Link href={`${origin}/how-it-works`}>Как это работает</Link>
+            <Link href={`${origin}/wishlist-for`}>Шаблоны</Link>
+            <Link href={`${origin}/blog`}>Блог</Link>
+            {santa ? <a href="#how">Как играть в Санту</a> : <a href={SANTA_LANDING}>Тайный Санта</a>}
           </nav>
           <nav className={styles.footerLinks} aria-label="Аккаунт">
             <b>Аккаунт</b>
-            <Link href="/wishlist" prefetch={false}>Мои вишлисты</Link>
-            <Link href="/wishlist/settings" prefetch={false}>Настройки профиля</Link>
-            <Link href="/login">Войти</Link>
-            <Link href="/registration">Регистрация</Link>
+            {santa && <Link href={santaHref('/rooms')} prefetch={false}>Мои комнаты</Link>}
+            <Link href={`${origin}/wishlist`} prefetch={false}>Мои вишлисты</Link>
+            <Link href={`${origin}/wishlist/settings`} prefetch={false}>Настройки профиля</Link>
+            <Link href={santa ? loginUrl(SANTA_LANDING) : '/login'}>Войти</Link>
+            <Link href={santa ? `${origin}/registration?next=${encodeURIComponent(SANTA_LANDING)}` : '/registration'}>Регистрация</Link>
           </nav>
           <nav className={styles.footerLinks} aria-label="Информация">
             <b>Информация</b>
-            <Link href="/terms-of-service">Пользовательское соглашение</Link>
-            <Link href="/privacy-policy">Политика конфиденциальности</Link>
+            <Link href={`${origin}/terms-of-service`}>Пользовательское соглашение</Link>
+            <Link href={`${origin}/privacy-policy`}>Политика конфиденциальности</Link>
           </nav>
         </div>
       </footer>
@@ -95,11 +104,22 @@ const guideQuestions = [
   },
 ]
 
-export function FaqSection({ guide = false }: { guide?: boolean }) {
-  const items = guide ? [...guideQuestions, ...questions] : questions
+type FaqProps = {
+  guide?: boolean
+  items?: { question: string; answer: string }[]
+  moreHref?: string
+  moreText?: string
+}
+
+export function FaqSection({
+  guide = false,
+  items = guide ? [...guideQuestions, ...questions] : questions,
+  moreHref = guide ? '/blog' : '/how-it-works',
+  moreText = guide ? 'Советы в блоге' : 'Подробнее о сервисе',
+}: FaqProps) {
 
   return (
-    <section className={`${styles.faq} ${styles.wrap}`}>
+    <section id="questions" className={`${styles.faq} ${styles.wrap}`}>
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -109,8 +129,8 @@ export function FaqSection({ guide = false }: { guide?: boolean }) {
       }} />
       <div>
         <h2>Частые вопросы</h2>
-        <Link className={styles.more} href={guide ? '/blog' : '/how-it-works'}>
-          <span>{guide ? 'Советы в блоге' : 'Подробнее о сервисе'}</span> <ArrowUpRight aria-hidden />
+        <Link className={styles.more} href={moreHref}>
+          <span>{moreText}</span> <ArrowUpRight aria-hidden />
         </Link>
       </div>
       <div>

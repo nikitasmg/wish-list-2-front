@@ -1,11 +1,15 @@
 'use client'
 
-import { useApiSantaInvite, useApiSantaMe } from '@/api/santa'
+import { useApiSantaInvite, useApiSantaMe, useApiSantaRooms } from '@/api/santa'
+import { useApiGetMyProfile } from '@/api/user'
 import { Button } from '@/components/ui/button'
-import { isValidSantaSlug } from '@/shared/santa'
+import { isValidRoomId, isValidSantaSlug } from '@/shared/santa'
+import { santaHref } from '@/shared/santa-route'
 import { setSantaToken } from '@/shared/santa-token'
 import { useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import { ChatCard } from './components/chat-card'
@@ -18,8 +22,25 @@ import { NotifyCard } from './components/notify-card'
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/
 
-function InvitePage() {
-  const { slug } = useParams<{ slug: string }>()
+function RoomBackLink({ slug }: { slug: string }) {
+  const { data: profile } = useApiGetMyProfile()
+  const signedIn = Boolean(profile?.user)
+  // В приглашении нет приватного ID. Сверяемся со списком комнат текущего аккаунта.
+  const rooms = useApiSantaRooms(signedIn && isValidSantaSlug(slug))
+  if (!signedIn) return null
+  const owned = rooms.data?.data.find(room => room.slug === slug && room.isOwner && isValidRoomId(room.id))
+  return (
+    <Link
+      href={santaHref(owned ? `/rooms/${owned.id}` : '/rooms')}
+      className="mb-4 inline-flex min-h-11 items-center gap-2 text-body-sm font-semibold text-primary hover:underline"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      {owned ? 'Вернуться в комнату' : 'Мои комнаты'}
+    </Link>
+  )
+}
+
+function InvitePage({ slug }: { slug: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const queryClient = useQueryClient()
@@ -84,7 +105,8 @@ function InvitePage() {
 
   if (mine && mine.room.status === 'drawn') {
     return (
-      <div className="mx-auto max-w-xl space-y-8">
+      <div className="space-y-8">
+        <InviteHeader invite={mine.room} joined />
         <Envelope slug={slug} room={mine.room} receiver={mine.receiver} ready={mine.notify.ready}>
           {mine.receiver && <ChatCard slug={slug} receiverName={mine.receiver.name} unread={mine.chat} />}
           {mine.receiver && <GiftReady slug={slug} ready={mine.giftReady} />}
@@ -96,8 +118,8 @@ function InvitePage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <InviteHeader invite={room} />
+    <div className="space-y-6">
+      <InviteHeader invite={room} joined={Boolean(mine)} />
       {mine && <NotifyCard slug={slug} notify={mine.notify} drawn={false} />}
       {mine && <MyCard slug={slug} me={mine} />}
       {!mine && room.status === 'open' && <JoinForm slug={slug} />}
@@ -112,10 +134,14 @@ function InvitePage() {
 }
 
 export default function SantaInvitePage() {
+  const { slug } = useParams<{ slug: string }>()
   // useSearchParams требует границу Suspense.
   return (
-    <Suspense fallback={<p className="text-body text-muted-foreground">Загружаем приглашение…</p>}>
-      <InvitePage />
-    </Suspense>
+    <div className="mx-auto max-w-xl">
+      <RoomBackLink slug={slug} />
+      <Suspense fallback={<p className="text-body text-muted-foreground">Загружаем приглашение…</p>}>
+        <InvitePage slug={slug} />
+      </Suspense>
+    </div>
   )
 }

@@ -19,9 +19,10 @@ const CHAT_POLL_MS = 15_000
 
 // ── Организатор ────────────────────────────────────────────────────
 
-export const useApiSantaRooms = () =>
+export const useApiSantaRooms = (enabled = true) =>
   useQuery({
     queryKey: ['santa-rooms'],
+    enabled,
     queryFn: () => api.get<Data<SantaRoomSummary[]>>('santa/rooms'),
   })
 

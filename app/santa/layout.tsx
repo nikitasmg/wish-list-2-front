@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import type * as React from 'react'
-import { SantaHeader } from './components/santa-header'
 import { SantaSessionGate } from '@/components/Auth/santa-session-gate'
 
 export const metadata: Metadata = {
@@ -14,12 +13,5 @@ export const metadata: Metadata = {
 }
 
 export default function SantaLayout({ children }: { children: React.ReactNode }) {
-  // Санта всегда ночной, какой бы ни была тема сайта: «dark» включает
-  // dark:-варианты компонентов, «santa» задаёт цвета.
-  return (
-    <div className="dark santa min-h-svh overflow-x-clip bg-background text-foreground">
-      <SantaHeader />
-      <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 md:px-16"><SantaSessionGate>{children}</SantaSessionGate></main>
-    </div>
-  )
+  return <SantaSessionGate>{children}</SantaSessionGate>
 }

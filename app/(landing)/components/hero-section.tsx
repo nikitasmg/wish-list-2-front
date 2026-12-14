@@ -45,6 +45,14 @@ function PaperPlane() {
   )
 }
 
+export function HeroWave() {
+  return (
+    <svg className={styles.wave} viewBox="0 0 1440 74" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 39C282-32 604 22 816 43S1220 84 1440 14V75H0Z" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function HeroSection({ guide = false }: { guide?: boolean }) {
   return (
     <section className={styles.top} aria-labelledby="landing-title">
@@ -82,9 +90,7 @@ export function HeroSection({ guide = false }: { guide?: boolean }) {
         </div>
         {guide ? <PaperPlane /> : <Headphones />}
       </div>
-      <svg className={styles.wave} viewBox="0 0 1440 74" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 39C282-32 604 22 816 43S1220 84 1440 14V75H0Z" fill="currentColor" />
-      </svg>
+      <HeroWave />
     </section>
   )
 }

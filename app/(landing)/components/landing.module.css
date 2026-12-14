@@ -322,6 +322,8 @@
   filter: drop-shadow(0 11px 12px var(--soft-shadow));
 }
 
+.holiday .charm { background-image: url("/landing/santa-set.webp"); }
+
 .plane { background-position: 100% 0; }
 
 .bag { background-position: 0 100%; }
