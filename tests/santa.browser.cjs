@@ -113,7 +113,7 @@ async function main() {
     assert.equal(await link('Вишлисты').getAttribute('href'), mainSite + '/')
     room.status = 'drawn'
     room.drawnAt = '2026-12-10T12:00:00Z'
-    await page.goto('about:blank')
+    await page.goto(santa('/'))
     await page.goto(card + '#t=synthetic-recovery-link-test')
     await page.waitForURL(card)
     assert.equal(await page.evaluate(key => localStorage.getItem(key), 'santa:' + slug), 'synthetic-recovery-link-test')
