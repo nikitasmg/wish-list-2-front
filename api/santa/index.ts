@@ -65,6 +65,12 @@ export const useApiDeleteSantaRoom = (id: string) => {
   })
 }
 
+export const useApiSendSantaRecovery = (roomId: string) =>
+  useMutation<Data<boolean>, AxiosError, string>({
+    mutationFn: participantId => api.post(`santa/rooms/${seg(roomId)}/participants/${seg(participantId)}/recover`),
+    retry: false,
+  })
+
 export const useApiRemoveSantaParticipant = (roomId: string) => {
   const queryClient = useQueryClient()
   return useMutation<Data<boolean>, AxiosError, string>({

@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  useApiDeleteSantaRoom, useApiRemoveSantaParticipant, useApiSantaDraw, useApiSantaRedraw, useApiSantaRemind, useApiSantaRoom,
+  useApiDeleteSantaRoom, useApiRemoveSantaParticipant, useApiSantaDraw, useApiSantaRedraw, useApiSantaRemind, useApiSendSantaRecovery, useApiSantaRoom,
 } from '@/api/santa'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
@@ -27,6 +27,7 @@ export default function SantaRoomPage() {
   const draw = useApiSantaDraw(id)
   const redraw = useApiSantaRedraw(id)
   const remove = useApiRemoveSantaParticipant(id)
+  const recover = useApiSendSantaRecovery(id)
   const remind = useApiSantaRemind(id)
   const del = useApiDeleteSantaRoom(id)
   // На проде адрес известен из env; в разработке берём origin браузера после монтирования (без рассинхрона SSR).
@@ -110,6 +111,27 @@ export default function SantaRoomPage() {
                     {' · '}
                     {[p.hasWishes && 'пожелания', p.hasWishlist && 'вишлист'].filter(Boolean).join(' + ') || 'пожеланий нет'}
                   </span>
+                  {p.canRecover && (
+                    <ConfirmAction
+                      trigger={
+                        <Button
+                          variant="link" size="sm" className="px-0"
+                          disabled={recover.isPending}
+                          loading={recover.isPending && recover.variables === p.id}
+                          aria-label={`Восстановить доступ — ${p.name}`}
+                        >
+                          Восстановить доступ
+                        </Button>
+                      }
+                      title={`Восстановить доступ — ${p.name}?`}
+                      description="Отправим новую личную ссылку на подтверждённую почту участника. Старая ссылка перестанет работать. Пожелания, переписка и результаты жеребьёвки сохранятся."
+                      confirmLabel="Отправить ссылку"
+                      onConfirm={() => recover.mutate(p.id, {
+                        onSuccess: () => toast({ title: 'Ссылка отправлена на почту участника' }),
+                        onError,
+                      })}
+                    />
+                  )}
                 </span>
                 {open && (
                   <ConfirmAction

@@ -349,6 +349,7 @@ export type SantaRoomSummary = SantaRoom & { isOwner: boolean; participantsCount
 export type SantaParticipantView = {
   id: string
   name: string
+  canRecover: boolean
   hasWishes: boolean
   hasWishlist: boolean
   /** Канал подтверждён: попадёт в жеребьёвку. */

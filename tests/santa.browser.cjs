@@ -15,12 +15,13 @@ const room = {
 }
 
 async function main() {
-  const browser = await chromium.launch({ channel: 'msedge' })
+  const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'msedge' }) })
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
     const errors = []
     let role = 'guest'
     let privateRequests = 0
+    let recoveries = 0
     page.on('pageerror', error => errors.push(error.message))
     await page.addInitScript(() => localStorage.setItem('cookie_consent', '1'))
     await page.route('**/*', route => {
@@ -36,11 +37,20 @@ async function main() {
       }
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
       const respond = (json, status = 200) => route.fulfill({ status, headers, json })
+      if (path === 'auth/csrf') return respond({ csrfToken: 'test-csrf' })
       if (path === 'auth/me' || path === 'users/me') return role === 'guest' ? respond({}, 401) : respond({ user })
       if (path.startsWith('santa/rooms')) privateRequests++
       if (path === 'santa/rooms') return respond({ data: [{ ...room, isOwner: role === 'owner' }] })
+      if (path === `santa/rooms/${id}/participants/two/recover` && req.method() === 'POST') {
+        assert.equal(req.headers()['x-csrf-token'], 'test-csrf')
+        recoveries++
+        return respond({ data: true })
+      }
       if (path === 'santa/rooms/' + id && role === 'owner') {
-        return respond({ data: { room, giftsReady: 0, participants: [{ id: 'one', name: user.displayName, ready: true, isOwner: true }] } })
+        return respond({ data: { room, giftsReady: 0, participants: [
+          { id: 'one', name: user.displayName, ready: true, isOwner: true, canRecover: false },
+          { id: 'two', name: 'Аня', ready: true, isOwner: false, canRecover: true },
+        ] } })
       }
       if (path === 'santa/r/' + slug) return respond({ data: room })
       if (path === 'santa/r/' + slug + '/me') {
@@ -103,7 +113,10 @@ async function main() {
     assert.equal(await link('Вишлисты').getAttribute('href'), mainSite + '/')
     room.status = 'drawn'
     room.drawnAt = '2026-12-10T12:00:00Z'
-    await page.reload()
+    await page.goto(santa('/'))
+    await page.goto(card + '#t=synthetic-recovery-link-test')
+    await page.waitForURL(card)
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), 'santa:' + slug), 'synthetic-recovery-link-test')
     await page.locator('summary').filter({ hasText: room.title }).press('Enter')
     await page.getByText(room.message).waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Дарья' }).count(), 0)
@@ -125,6 +138,12 @@ async function main() {
 
     role = 'owner'
     await page.goto(manage)
+    const recover = page.getByRole('button', { name: 'Восстановить доступ — Аня' })
+    await recover.click()
+    await page.getByRole('button', { name: 'Отмена' }).click()
+    await recover.waitFor()
+    assert.equal(recoveries, 0)
+    assert.equal(await page.getByRole('button', { name: /Восстановить доступ/ }).count(), 1)
     await link('Моя карточка').click()
     await page.waitForURL(card)
     await link('Вернуться в комнату').waitFor()
@@ -141,6 +160,10 @@ async function main() {
     await page.getByRole('heading', { name: 'Дарья' }).waitFor()
     await link('Вернуться в комнату').click()
     await page.waitForURL(manage)
+    await recover.click()
+    await page.getByRole('button', { name: 'Отправить ссылку' }).click()
+    await page.getByText('Ссылка отправлена на почту участника').first().waitFor()
+    assert.equal(recoveries, 1)
     await page.goto(santa('/'))
     await page.getByRole('button', { name: 'Мой аккаунт' }).click()
     assert.equal(await page.getByRole('button', { name: 'Меню', exact: true }).count(), 0)

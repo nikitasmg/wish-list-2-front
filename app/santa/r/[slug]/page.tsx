@@ -45,13 +45,15 @@ function InvitePage({ slug }: { slug: string }) {
   const pathname = usePathname()
   const queryClient = useQueryClient()
   const rawToken = useSearchParams().get('t')
-  const urlToken = rawToken?.trim() ?? null
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     // Личная ссылка ?t=… — токен в хранилище, из адресной строки прочь:
     // иначе он уедет в историю браузера и в скриншоты.
-    if (rawToken !== null) {
+    // В письмах секрет идёт после #, чтобы не попадать в журналы сервера.
+    const fragment = new URLSearchParams(window.location.hash.slice(1)).get('t')
+    const urlToken = (fragment ?? rawToken)?.trim()
+    if (fragment !== null || rawToken !== null) {
       // Токен бэкенда — 32 случайных байта в base64url; остальное игнорируем.
       if (urlToken && TOKEN_RE.test(urlToken) && isValidSantaSlug(slug)) {
         setSantaToken(slug, urlToken)
@@ -64,10 +66,10 @@ function InvitePage({ slug }: { slug: string }) {
       const params = new URLSearchParams(window.location.search)
       params.delete('t')
       const qs = params.toString()
-      router.replace(pathname + (qs ? `?${qs}` : '') + window.location.hash)
+      router.replace(pathname + (qs ? `?${qs}` : '') + (fragment === null ? window.location.hash : ''))
     }
     setReady(true)
-  }, [rawToken, urlToken, slug, pathname, router, queryClient])
+  }, [rawToken, slug, pathname, router, queryClient])
 
   const invite = useApiSantaInvite(slug)
   const me = useApiSantaMe(slug, ready)
