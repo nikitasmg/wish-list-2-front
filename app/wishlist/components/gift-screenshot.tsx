@@ -6,10 +6,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { photoSelection, type RecognizedGift } from '@/shared/gift-screenshot'
 import { checkImageFile } from '@/shared/image'
 import { isAxiosError } from 'axios'
-import { ChevronRight, ImagePlus, ScanLine } from 'lucide-react'
+import { ChevronRight, Gift, ImagePlus, ScanLine, Sparkle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import ReactCrop, { type PercentCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
+import styles from './gift-screenshot.module.css'
 
 type Props = {
   hasCover: boolean
@@ -17,6 +18,19 @@ type Props = {
 }
 
 const whole: PercentCrop = { unit: '%', x: 0, y: 0, width: 100, height: 100 }
+
+function renderScanner() {
+  return (
+    <div aria-hidden className={styles.scanner}>
+      <div className="absolute inset-0 overflow-hidden">
+        <div className={styles.beam}>
+          <Sparkle className="absolute right-[18%] top-1/2 size-5 -translate-y-1/2 fill-current" />
+          <Sparkle className="absolute left-[12%] top-1/2 size-3 -translate-y-1/2 fill-current" />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 // Оба шага обрезки работают локально. Отправляем только пиксели внутри рамки, без метаданных.
 async function selectedJpeg(image: HTMLImageElement, crop: PercentCrop): Promise<Blob> {
@@ -66,6 +80,7 @@ function ScreenshotDialog({ hasCover, onApply, onClose }: Props & { onClose: () 
   const [crop, setCrop] = useState<PercentCrop | undefined>(whole)
   const [gift, setGift] = useState<RecognizedGift>()
   const [busy, setBusy] = useState(false)
+  const scanning = busy && !gift
   const [error, setError] = useState('')
   const { mutateAsync } = useRecognizeGift()
 
@@ -129,10 +144,16 @@ function ScreenshotDialog({ hasCover, onApply, onClose }: Props & { onClose: () 
   return (
     <DialogContent className="max-h-[94dvh] max-w-md gap-3 overflow-y-auto rounded-sheet p-5">
       <DialogTitle className="pr-7">{gift ? 'Проверьте подарок' : 'Подарок по скриншоту'}</DialogTitle>
-      <DialogDescription>
-        {gift
-          ? 'Заполним только пустые поля. Проверьте цену и ссылку перед сохранением.'
-          : 'Оставьте в рамке один товар с названием и ценой. Уберите адрес, имя и уведомления. Выбранную область отправим в Cloudflare Workers AI для распознавания.'}
+      <DialogDescription className="grid">
+        {/* Сохраняем высоту инструкции, чтобы при запуске сканера фото не смещалось. */}
+        <span className="col-start-1 row-start-1 aria-hidden:invisible" aria-hidden={scanning}>
+          {gift
+            ? 'Заполним только пустые поля. Проверьте цену и ссылку перед сохранением.'
+            : 'Оставьте в рамке один товар с названием и ценой. Уберите адрес, имя и уведомления. В Cloudflare Workers AI отправим только выделенную область.'}
+        </span>
+        {scanning && <span className="col-start-1 row-start-1 text-balance">
+          Ищем название, цену и другие детали товара. Вы сможете проверить и изменить их перед сохранением.
+        </span>}
       </DialogDescription>
       <input type="file" className="hidden" ref={fileInput} accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
         onChange={event => {
@@ -158,8 +179,9 @@ function ScreenshotDialog({ hasCover, onApply, onClose }: Props & { onClose: () 
             {gift.link && <p className="break-all text-caption">{gift.link}</p>}
           </div>}
           {(!gift || !hasCover) && (
-            <div className="flex items-center justify-center rounded-control-lg bg-muted p-3">
+            <div aria-busy={scanning} className={`flex items-center justify-center rounded-control-lg bg-muted p-3 ${scanning ? styles.scanning : ''}`}>
               <ReactCrop className="max-h-[42dvh]" crop={crop} onChange={(_, percent) => setCrop(percent)}
+                renderSelectionAddon={scanning ? renderScanner : undefined}
                 keepSelection disabled={busy} minWidth={16} minHeight={16}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img key={src} ref={image} alt="Скриншот товара" src={src} draggable={false}
@@ -173,14 +195,20 @@ function ScreenshotDialog({ hasCover, onApply, onClose }: Props & { onClose: () 
         </>
       )}
       {error && <p role="alert" className="text-body-sm text-destructive">{error}</p>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {!gift && src && !busy && <Button type="button" variant="outline" onClick={() => fileInput.current?.click()}>Заменить</Button>}
-        {(!src || busy) && <Button type="button" variant="ghost" onClick={onClose}>Отмена</Button>}
+        {(!src || busy) && <Button type="button" variant={scanning ? 'outline' : 'ghost'} onClick={onClose}>Отмена</Button>}
+        {scanning && (
+          <div role="status" className="ml-auto flex items-center gap-2 text-body-sm font-bold">
+            <Gift aria-hidden className="size-5 text-primary" />
+            <span>Распознаём<span className={styles.dots} aria-hidden><i /><i /><i /></span></span>
+          </div>
+        )}
         {gift && !busy && <Button type="button" variant={hasCover || !crop ? 'default' : 'outline'} onClick={() => onApply(gift)}>
           {hasCover ? 'Заполнить поля' : 'Без фото'}
         </Button>}
-        {src && (!gift || (!hasCover && crop)) && <Button type="button" onClick={submit} disabled={!ready || !crop || busy}>
-          {busy ? <span role="status">{gift ? 'Готовим фото…' : 'Распознаём…'}</span> : gift ? 'Заполнить с фото' : 'Распознать'}
+        {src && !scanning && (!gift || (!hasCover && crop)) && <Button type="button" onClick={submit} disabled={!ready || !crop || busy}>
+          {busy ? <span role="status">Готовим фото…</span> : gift ? 'Заполнить с фото' : 'Распознать'}
         </Button>}
       </div>
     </DialogContent>
