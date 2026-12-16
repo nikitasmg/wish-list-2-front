@@ -132,7 +132,7 @@ function ScreenshotDialog({ hasCover, onApply, onClose }: Props & { onClose: () 
       <DialogDescription>
         {gift
           ? 'Заполним только пустые поля. Проверьте цену и ссылку перед сохранением.'
-          : 'Оставьте в рамке один товар с названием и ценой. Уберите адрес, имя и уведомления. Выбранную область отправим в NVIDIA для распознавания.'}
+          : 'Оставьте в рамке один товар с названием и ценой. Уберите адрес, имя и уведомления. Выбранную область отправим в Cloudflare Workers AI для распознавания.'}
       </DialogDescription>
       <input type="file" className="hidden" ref={fileInput} accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
         onChange={event => {

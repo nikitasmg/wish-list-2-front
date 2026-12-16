@@ -21,7 +21,7 @@ test('распознавание не добавляет неизвестную 
   assert.ok(giftSuggestions({ title: 'А', description: 'я'.repeat(1000), article: '12345' }, {}).description.length <= 1000)
 })
 
-test('рамка фото от Nemotron пересчитывается в проценты, ошибочные координаты отбрасываются', () => {
+test('границы распознанного фото пересчитываются в проценты, ошибочные координаты отбрасываются', () => {
   assert.deepEqual(photoSelection([39, 72, 958, 610]), { unit: '%', x: 3.9, y: 7.2, width: 91.9, height: 53.8 })
   for (const p of [undefined, [], [0, 0, 0, 0], [1, 2, 3], [-1, 0, 90, 800], [0, 0, 1001, 800]]) {
     assert.equal(photoSelection(p), undefined)
