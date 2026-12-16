@@ -116,7 +116,7 @@ export function ImageUpload({ label = 'Обложка', onChange, onUploadingCha
         <div className="space-y-2">
           <div className="relative h-40 overflow-hidden rounded-control-lg border">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={preview} alt="" className="h-full w-full object-cover" />
+            <img src={preview} alt="" className={cn('h-full w-full', preview.startsWith('blob:') ? 'object-contain' : 'object-cover')} />
           </div>
           <div className="flex gap-1.5">
             <Button type="button" size="sm" variant="outline" onClick={() => setCropSrc(source.current ? URL.createObjectURL(source.current) : preview)}>Обрезать</Button>

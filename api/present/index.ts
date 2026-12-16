@@ -1,7 +1,26 @@
 import api from '@/lib/api'
+import type { RecognizedGift } from '@/shared/gift-screenshot'
 import { Present } from '@/shared/types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
+
+export const useGiftRecognitionStatus = () => useQuery({
+  queryKey: ['features', 'gift-recognition'],
+  queryFn: () => api.get<{ enabled: boolean }>('features/gift-recognition'),
+  retry: false,
+  staleTime: 30_000,
+})
+
+export const useRecognizeGift = () => useMutation({
+  mutationFn: ({ image, signal }: { image: Blob; signal: AbortSignal }) =>
+    api.post<{ data: RecognizedGift }>('presents/recognize', image, {
+      headers: { 'Content-Type': 'image/jpeg' }, signal, timeout: 50000,
+    }),
+  gcTime: 0,
+  retry: false,
+  // Ошибка видна в окне распознавания. Отмена не должна вызывать общий тост.
+  onError: () => undefined,
+})
 
 export const useApiGetAllPresents = (wishlistId: string) => {
   return useQuery({

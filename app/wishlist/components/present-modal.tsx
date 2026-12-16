@@ -28,6 +28,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { MultiImageUpload } from '@/components/multi-image-upload'
 import { cn } from '@/lib/utils'
 import { MAX_PRESENT_DESCRIPTION, Present } from '@/shared/types'
+import { giftSuggestions, type RecognizedGift } from '@/shared/gift-screenshot'
+import { GiftScreenshot } from './gift-screenshot'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
@@ -99,6 +101,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
   const isPending = createPending || editPending
 
   const [isImageUploading, setIsImageUploading] = React.useState(false)
+  const [scanCover, setScanCover] = React.useState<{ url: string; blob: Blob }>()
   const [askClose, setAskClose] = React.useState(false)
   const initial = React.useRef('')
 
@@ -121,6 +124,23 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
 
   const presentType = form.watch('type')
   const links = form.watch('links') ?? []
+
+  React.useEffect(() => () => { if (scanCover) URL.revokeObjectURL(scanCover.url) }, [scanCover])
+  React.useEffect(() => { if (!open) setScanCover(undefined) }, [open])
+
+  const applyScreenshot = (gift: RecognizedGift, blob?: Blob) => {
+    const current = form.getValues()
+    const fields = giftSuggestions(gift, current)
+    const options = { shouldDirty: true, shouldValidate: true }
+    for (const name of ['title', 'price', 'description', 'link'] as const) {
+      if (fields[name]) form.setValue(name, fields[name], options)
+    }
+    if (blob && !current.coverUrl) {
+      const url = URL.createObjectURL(blob)
+      setScanCover({ url, blob })
+      form.setValue('coverUrl', url, options)
+    }
+  }
 
   // Reset form when modal opens or present changes
   React.useEffect(() => {
@@ -160,7 +180,9 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
     if (data.description) formData.append('description', data.description)
     if (data.link) formData.append('link', data.link)
     if (data.price) formData.append('price', data.price)
-    if (data.coverUrl) formData.append('cover_url', data.coverUrl)
+    if (scanCover && data.coverUrl === scanCover.url) {
+      if (data.type !== 'multi') formData.append('file', scanCover.blob, 'gift.jpg')
+    } else if (data.coverUrl) formData.append('cover_url', data.coverUrl)
     formData.append('type', data.type)
     formData.append('is_main', String(Boolean(data.isMain)))
     if (data.type === 'multi') {
@@ -196,6 +218,9 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
         {/* Форма */}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {open && !isEdit && presentType === 'single' && !isPending && !isImageUploading && (
+              <GiftScreenshot hasCover={Boolean(form.watch('coverUrl'))} onApply={applyScreenshot} />
+            )}
             <FormField
               control={form.control}
               name="type"
@@ -247,6 +272,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
                   <FormItem>
                     <FormControl>
                       <ImageUpload
+                        key={scanCover?.url}
                         pasteAnywhere
                         label="Фото"
                         previewUrl={field.value}
@@ -286,6 +312,7 @@ export function PresentModal({ wishlistId, present, open, onOpenChange, onCreate
                     <FormControl>
                       <Input
                         type="number"
+                        step="any"
                         placeholder="0"
                         value={field.value ?? ''}
                         onChange={field.onChange}
