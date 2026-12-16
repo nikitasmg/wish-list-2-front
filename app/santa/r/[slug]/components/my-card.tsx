@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { ConfirmAction } from '../../../components/confirm-action'
 import { CopyField } from '../../../components/copy-field'
+import { ProfileAccess } from './profile-access'
 import { ProfileForm } from './profile-form'
 import { useMyWishlistOptions } from './wishlist-picker'
 
@@ -31,7 +32,7 @@ export function MyCard({ slug, me }: { slug: string; me: SantaMe }) {
     }
     // На проде — адрес поддомена; в разработке — текущий адрес после монтирования.
     const origin = SANTA_ORIGIN || window.location.origin
-    setPersonalLink(`${origin}${santaHref(`/r/${slug}`)}?t=${encodeURIComponent(token)}`)
+    setPersonalLink(`${origin}${santaHref(`/r/${slug}`)}#t=${encodeURIComponent(token)}`)
   }, [slug])
 
   const onError = (err: unknown) => {
@@ -53,7 +54,8 @@ export function MyCard({ slug, me }: { slug: string; me: SantaMe }) {
           </p>
         )}
       </div>
-      {personalLink && (
+      {!me.linked && <ProfileAccess slug={slug} me={me} />}
+      {!me.linked && personalLink && (
         <div className="space-y-2">
           <CopyField label="Ваша личная ссылка" value={personalLink} />
           <p className="text-caption text-muted-foreground">

@@ -17,6 +17,7 @@ import { Envelope } from './components/envelope'
 import { GiftReady } from './components/gift-ready'
 import { InviteHeader } from './components/invite-header'
 import { JoinForm } from './components/join-form'
+import { ProfileAccess } from './components/profile-access'
 import { MyCard } from './components/my-card'
 import { NotifyCard } from './components/notify-card'
 
@@ -124,6 +125,7 @@ function InvitePage({ slug }: { slug: string }) {
       <InviteHeader invite={room} joined={Boolean(mine)} />
       {mine && <NotifyCard slug={slug} notify={mine.notify} drawn={false} />}
       {mine && <MyCard slug={slug} me={mine} />}
+      {!mine && <ProfileAccess slug={slug} />}
       {!mine && room.status === 'open' && <JoinForm slug={slug} />}
       {!mine && room.status === 'drawn' && (
         <p className="text-body text-muted-foreground">

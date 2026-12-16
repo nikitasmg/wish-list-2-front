@@ -22,6 +22,8 @@ async function main() {
     let role = 'guest'
     let privateRequests = 0
     let recoveries = 0
+    let linked = false
+    let missing = false
     page.on('pageerror', error => errors.push(error.message))
     await page.addInitScript(() => localStorage.setItem('cookie_consent', '1'))
     await page.route('**/*', route => {
@@ -40,7 +42,7 @@ async function main() {
       if (path === 'auth/csrf') return respond({ csrfToken: 'test-csrf' })
       if (path === 'auth/me' || path === 'users/me') return role === 'guest' ? respond({}, 401) : respond({ user })
       if (path.startsWith('santa/rooms')) privateRequests++
-      if (path === 'santa/rooms') return respond({ data: [{ ...room, isOwner: role === 'owner' }] })
+      if (path === 'santa/rooms') return respond({ data: [{ ...room, isOwner: role === 'owner', isParticipant: true }] })
       if (path === `santa/rooms/${id}/participants/two/recover` && req.method() === 'POST') {
         assert.equal(req.headers()['x-csrf-token'], 'test-csrf')
         recoveries++
@@ -53,9 +55,26 @@ async function main() {
         ] } })
       }
       if (path === 'santa/r/' + slug) return respond({ data: room })
+      if (path === 'santa/r/' + slug + '/me/profile/code') {
+        assert.equal(req.headers()['x-expected-user-id'], user.id)
+        return respond({ data: true })
+      }
+      if (path === 'santa/r/' + slug + '/me/profile') {
+        assert.equal(req.headers()['x-expected-user-id'], user.id)
+        assert.equal(req.headers()['x-csrf-token'], 'test-csrf')
+        if (missing) assert.deepEqual(req.postDataJSON(), { code: 'abcDEF123456' })
+        else {
+          assert.equal(req.headers()['x-santa-token'], 'synthetic-recovery-link-test')
+          assert.deepEqual(req.postDataJSON(), { participantId: 'one' })
+        }
+        missing = false
+        linked = true
+        return respond({ data: true })
+      }
       if (path === 'santa/r/' + slug + '/me') {
+        if (missing) return respond({}, 404)
         return respond({ data: {
-          name: user.displayName, participantId: 'one', wishes: '', wishlistUrl: '', room,
+          linked, name: user.displayName, participantId: 'one', wishes: '', wishlistUrl: '', room,
           notify: { channel: 'email', email: 'test@example.org', emailVerified: true, ready: true },
           receiver: room.status === 'drawn' ? { name: 'Дарья', wishes: 'Коньки', wishlistUrl: '' } : null,
         } })
@@ -129,7 +148,24 @@ async function main() {
       name: 'auth_session', value: 'synthetic', url, httpOnly: true,
     })))
     role = 'member'
-    await page.goto(card)
+    await page.goto(santa('/'))
+    await page.goto(card + '#t=synthetic-recovery-link-test')
+    const bind = page.getByRole('button', { name: 'Привязать к профилю' })
+    await bind.click()
+    await page.getByRole('button', { name: 'Привязать', exact: true }).click()
+    await bind.waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), 'santa:' + slug), null)
+    await page.reload()
+    await page.getByText('Вы в комнате', { exact: true }).waitFor()
+    missing = true
+    linked = false
+    room.status = 'drawn'
+    await page.reload()
+    await page.getByRole('button', { name: 'Получить код на почту' }).click()
+    await page.getByLabel('Код привязки').fill('abcDEF123456')
+    await bind.click()
+    await page.getByRole('button', { name: 'Открыть конверт' }).waitFor()
+    room.status = 'open'
     await link('Мои комнаты').waitFor()
     assert.equal(await link('Вернуться в комнату').count(), 0)
     await link('Мои комнаты').click()
@@ -137,6 +173,9 @@ async function main() {
     await page.getByText('Вы участник', { exact: false }).waitFor()
 
     role = 'owner'
+    await page.reload()
+    await page.getByRole('heading', { name: 'Я организатор' }).waitFor()
+    await page.getByRole('heading', { name: 'Я участвую' }).waitFor()
     await page.goto(manage)
     const recover = page.getByRole('button', { name: 'Восстановить доступ — Аня' })
     await recover.click()

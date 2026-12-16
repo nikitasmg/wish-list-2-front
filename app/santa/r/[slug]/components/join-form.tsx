@@ -26,14 +26,9 @@ export function JoinForm({ slug }: { slug: string }) {
           onError: err => toast({ variant: 'destructive', title: apiErrorMessage(err) }),
         })}
       />
-      {!profile?.user && (
-        <p className="text-body-sm text-muted-foreground">
-          Есть аккаунт в «Просто намекни»? Войдите — имя и вишлист подставятся сами.
-        </p>
+      {profile?.user && (
+        <p className="text-body-sm text-muted-foreground">Игра сохранится в вашем профиле автоматически.</p>
       )}
-      <p className="text-body-sm text-muted-foreground">
-        Уже вступали на другом устройстве? Откройте свою личную ссылку — она пришла вам после вступления.
-      </p>
     </section>
   )
 }

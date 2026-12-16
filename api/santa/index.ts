@@ -153,8 +153,10 @@ export const useApiSantaJoin = (slug: string) => {
   return useMutation<Data<SantaJoinResult>, AxiosError, SantaProfileInput>({
     mutationFn: body => api.post(`santa/r/${seg(slug)}/join`, body, { headers: santaHeaders(slug) }),
     onSuccess: res => {
-      setSantaToken(slug, res.data.token)
+      if (res.data.token && !res.data.me.linked) setSantaToken(slug, res.data.token)
+      else clearSantaToken(slug)
       queryClient.setQueryData(['santa-me', slug], { data: res.data.me })
+      void queryClient.invalidateQueries({ queryKey: ['santa-rooms'] })
       return queryClient.invalidateQueries({ queryKey: ['santa-invite', slug] })
     },
   })
@@ -175,6 +177,7 @@ export const useApiSantaLeave = (slug: string) => {
     onSuccess: () => {
       clearSantaToken(slug)
       queryClient.setQueryData(['santa-me', slug], null)
+      void queryClient.invalidateQueries({ queryKey: ['santa-rooms'] })
       return queryClient.invalidateQueries({ queryKey: ['santa-invite', slug] })
     },
   })
@@ -230,5 +233,30 @@ export const useApiSantaGiftReady = (slug: string) => {
   return useMutation<Data<SantaMe>, AxiosError, boolean>({
     mutationFn: ready => api.put(`santa/r/${seg(slug)}/me/gift`, { ready }, { headers: santaHeaders(slug) }),
     onSuccess: res => queryClient.setQueryData(['santa-me', slug], res),
+  })
+}
+
+export const useSantaProfileCode = (slug: string, userId: string) =>
+  useMutation<Data<boolean>, AxiosError, void>({
+    mutationFn: () => api.post(`santa/r/${seg(slug)}/me/profile/code`, {}, {
+      headers: { 'X-Expected-User-ID': userId },
+    }),
+    retry: false,
+  })
+
+export const useLinkSantaProfile = (slug: string, userId: string) => {
+  const client = useQueryClient()
+  return useMutation<Data<boolean>, AxiosError, { participantId: string } | { code: string }>({
+    mutationFn: body => api.post(`santa/r/${seg(slug)}/me/profile`, body, {
+      headers: { ...('participantId' in body ? santaHeaders(slug) : {}), 'X-Expected-User-ID': userId },
+    }),
+    retry: false,
+    onSuccess: async () => {
+      clearSantaToken(slug)
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['santa-me', slug] }),
+        client.invalidateQueries({ queryKey: ['santa-rooms'] }),
+      ])
+    },
   })
 }

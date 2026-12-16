@@ -343,7 +343,7 @@ export type SantaRoom = {
   updatedAt: string
 }
 
-export type SantaRoomSummary = SantaRoom & { isOwner: boolean; participantsCount: number }
+export type SantaRoomSummary = SantaRoom & { isOwner: boolean; isParticipant: boolean; participantsCount: number }
 
 /** Участник глазами организатора: без текста пожеланий и без пар. */
 export type SantaParticipantView = {
@@ -395,6 +395,7 @@ export type SantaNotifyView = {
 }
 
 export type SantaMe = {
+  linked: boolean
   participantId: string
   name: string
   wishes: string
